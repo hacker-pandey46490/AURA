@@ -1,5 +1,15 @@
 # Changelog
-## 0.4.1 (unreleased)
+## 0.4.4
+- Ask tab: estimated response time and progress bar (average stored in AiSettingsStore)
+- Chat app backup: share request + planner prompt to ChatGPT / Claude / Gemini, paste the script back, check, review, run
+
+## 0.4.3
+- AI request timeout raised to 90s (0.4.2 used 40s and caused timeouts)
+
+## 0.4.2
+- Thinking timer and Cancel button in the Ask tab
+
+## 0.4.1
 - Auto-retry (2 retries, waiting 2s then 4s) for HTTP 503 and 429 in both model providers
 - Clearer messages for exhausted quota (429) and overloaded server (503)
 

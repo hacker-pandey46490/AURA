@@ -3,7 +3,7 @@
 A modular, AI-powered Android automation agent built with Kotlin, Jetpack Compose and AccessibilityService.
 Developed entirely from a phone with Termux, Git, GitHub and GitHub Actions.
 
-**Status:** Phase 4 (AI planner). See PROJECT_STATE.md.
+**Status:** Phase 4 (AI planner, 0.4.4). See PROJECT_STATE.md.
 
 ## Build
 Push to GitHub. The "Build debug APK" workflow runs tests and uploads `aura-debug-apk`.
@@ -15,12 +15,13 @@ Push to GitHub. The "Build debug APK" workflow runs tests and uploads `aura-debu
 
 ## Ask tab (AI planner)
 1. Tap **AI settings**, choose a provider, enter the model name and API key, tap **Test connection**, then **Save**.
-   - Anthropic: default model `claude-sonnet-5-5`.
+   - Anthropic: example model `claude-sonnet-5-5` (check the current model list).
    - OpenAI-compatible: any cloud or local server that offers `/chat/completions` (OpenAI, OpenRouter, Groq, Ollama, llama.cpp ...).
      For a server on this phone use `http://127.0.0.1:<port>/v1` (plain HTTP is allowed only for localhost).
 2. Type what you want ("Open Settings and scroll down") and tap **Make a plan**.
 3. If the AI is unsure it asks one question; answer it.
 4. Review the plan in the dialog and tap **Run**. Plans never run without your approval.
+5. No API access? Use **Chat app backup**: it shares your request and the planner prompt to ChatGPT, Claude or Gemini; paste the script it returns, tap **Check plan**, review, then **Run**.
 
 Privacy: only your request (and your installed app names, if you switch that on) is sent to the AI service.
 Screen contents are not sent in this phase. The API key is stored encrypted with the Android Keystore.
