@@ -30,3 +30,8 @@ Phase 4 (0.4.0) CI passed. 0.4.1 not built yet.
 ## Next development steps
 1. Build 0.4.1, install it, test with a working free model (Test connection, Make a plan, Run, vague request).
 2. Phase 5: observe-decide loop (screen-aware planning).
+
+## Added in 0.4.3 (NOT yet verified)
+- Estimated response time + progress bar in the Ask tab
+- Chat-app backup: share the request and planner instructions to ChatGPT/Claude/Gemini, paste the plan back, validate, review, run
+- AI request timeout raised to 90s (0.4.2 used 40s and caused timeouts)

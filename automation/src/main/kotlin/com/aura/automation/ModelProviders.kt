@@ -86,7 +86,7 @@ class OpenAiCompatibleProvider(
     private val baseUrl: String,
     private val model: String,
     private val apiKey: String?,
-    private val timeoutMs: Int = 40_000,
+    private val timeoutMs: Int = 90_000,
 ) : ModelProvider {
 
     override suspend fun complete(messages: List<ChatMessage>): ModelResult = withContext(Dispatchers.IO) {
@@ -120,7 +120,7 @@ class AnthropicProvider(
     private val model: String,
     private val apiKey: String,
     private val baseUrl: String = "https://api.anthropic.com",
-    private val timeoutMs: Int = 40_000,
+    private val timeoutMs: Int = 90_000,
 ) : ModelProvider {
 
     override suspend fun complete(messages: List<ChatMessage>): ModelResult = withContext(Dispatchers.IO) {
