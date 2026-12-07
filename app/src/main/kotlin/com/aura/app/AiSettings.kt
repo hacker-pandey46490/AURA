@@ -54,6 +54,23 @@ class AiSettingsStore(context: Context) {
         AiSettings()
     }
 
+    /** Average AI response time in milliseconds (smoothed over past requests), or null if unknown. */
+    fun estimateMs(): Long? = try {
+        prefs.getLong("avgMs", -1L).takeIf { it > 0 }
+    } catch (e: Exception) {
+        null
+    }
+
+    fun recordResponseMs(ms: Long) {
+        try {
+            val old = estimateMs()
+            val next = if (old == null) ms else (old * 0.7 + ms * 0.3).toLong()
+            prefs.edit().putLong("avgMs", next.coerceIn(500L, 300_000L)).apply()
+        } catch (e: Exception) {
+            // The estimate is only a convenience; ignore storage problems.
+        }
+    }
+
     fun save(settings: AiSettings) {
         try {
             prefs.edit()

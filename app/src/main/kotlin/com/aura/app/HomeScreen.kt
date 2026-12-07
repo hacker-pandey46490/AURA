@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -35,6 +36,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,6 +49,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -57,6 +62,7 @@ import com.aura.core.brain.ChatMessage
 import com.aura.core.brain.ChatRole
 import com.aura.core.brain.ModelResult
 import com.aura.core.brain.PlanResult
+import com.aura.core.brain.PlannerPrompt
 import com.aura.core.brain.PlannerSession
 import com.aura.core.brain.ProviderKind
 import com.aura.core.graph.ActionNode
@@ -70,6 +76,8 @@ import com.aura.core.graph.kind
 import com.aura.core.model.AgentStatus
 import com.aura.core.model.SensitivityGuard
 import com.aura.core.model.StepState
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -152,7 +160,19 @@ private fun ColumnScope.AskTab(
     var session by remember { mutableStateOf<PlannerSession?>(null) }
     var pending by remember { mutableStateOf<TaskGraph?>(null) }
     var showSettings by remember { mutableStateOf(false) }
+    var planJob by remember { mutableStateOf<Job?>(null) }
+    var showBackup by remember { mutableStateOf(false) }
+    var seconds by remember { mutableIntStateOf(0) }
     val running = status == AgentStatus.RUNNING
+    val estimateMs = remember(thinking) { settingsStore.estimateMs() }
+
+    LaunchedEffect(thinking) {
+        seconds = 0
+        while (thinking) {
+            delay(1000)
+            seconds++
+        }
+    }
 
     fun submit(text: String, startNew: Boolean) {
         val settings = settingsStore.load()
@@ -170,9 +190,13 @@ private fun ColumnScope.AskTab(
         session = current
         thinking = true
         problem = null
-        scope.launch {
+        val started = System.currentTimeMillis()
+        planJob = scope.launch {
             val result = current.send(text)
             thinking = false
+            if (result !is PlanResult.Failure) {
+                settingsStore.recordResponseMs(System.currentTimeMillis() - started)
+            }
             when (result) {
                 is PlanResult.Plan -> {
                     question = null
@@ -212,7 +236,42 @@ private fun ColumnScope.AskTab(
             TextButton(onClick = { showSettings = true }) { Text("AI settings") }
         }
     }
-    if (thinking) Text("Thinking...", color = Color.Gray)
+    if (!running) {
+        TextButton(onClick = { showBackup = true }) { Text("No AI or it failed? Use a chat app instead") }
+    }
+    if (thinking) {
+        val estimateSeconds = estimateMs?.let { (it / 1000).toInt().coerceAtLeast(1) }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Thinking... ${seconds}s", color = Color.Gray)
+            TextButton(onClick = {
+                planJob?.cancel()
+                planJob = null
+                thinking = false
+                session = null
+                problem = "Cancelled."
+            }) { Text("Cancel") }
+        }
+        Text(
+            if (estimateSeconds != null) "Usually takes about ${estimateSeconds}s" else "First request: no time estimate yet",
+            fontSize = 12.sp,
+            color = Color.Gray,
+        )
+        if (estimateSeconds != null) {
+            LinearProgressIndicator(
+                progress = { (seconds.toFloat() / estimateSeconds).coerceIn(0f, 0.95f) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
+        if (seconds >= maxOf(20, (estimateSeconds ?: 15) * 2)) {
+            Text(
+                "Taking longer than usual. The free model may be busy: Cancel and retry, use a lighter model, or use a chat app instead.",
+                fontSize = 12.sp,
+                color = Color.Gray,
+            )
+        }
+    }
     problem?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
     question?.let { q ->
         Text(q, style = MaterialTheme.typography.titleSmall)
@@ -241,6 +300,103 @@ private fun ColumnScope.AskTab(
     if (showSettings) {
         AiSettingsDialog(settingsStore) { showSettings = false }
     }
+    if (showBackup) {
+        ChatBackupDialog(
+            request = request,
+            settingsStore = settingsStore,
+            appNames = appNames,
+            onPlan = { g ->
+                showBackup = false
+                pending = g
+            },
+            onClose = { showBackup = false },
+        )
+    }
+}
+
+/** Backup path when the API is not available: ask a chat app, then paste its plan back here. */
+@Composable
+private fun ChatBackupDialog(
+    request: String,
+    settingsStore: AiSettingsStore,
+    appNames: () -> List<String>,
+    onPlan: (TaskGraph) -> Unit,
+    onClose: () -> Unit,
+) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    var pasted by remember { mutableStateOf("") }
+    var errors by remember { mutableStateOf<List<String>>(emptyList()) }
+    var info by remember { mutableStateOf("") }
+
+    fun open(app: ChatApp) {
+        val names = if (settingsStore.load().shareAppNames) appNames() else emptyList()
+        val prompt = PlannerPrompt.manualPrompt(request, names)
+        clipboard.setText(AnnotatedString(prompt))
+        info = if (shareToChatApp(context, app, prompt)) {
+            "Opened. The instructions are also copied: if the chat box is empty, long-press it and tap Paste."
+        } else {
+            "No app could open it. The instructions are copied: paste them into any chat app."
+        }
+    }
+
+    fun check() {
+        val cleaned = PlannerSession.cleanReply(pasted)
+        if (cleaned.startsWith("ASK:", ignoreCase = true)) {
+            errors = listOf("The chat app asked a question. Answer it there, then paste the final script here.")
+            return
+        }
+        val parsed = GraphScriptParser.parse(cleaned, request.trim().take(40).ifEmpty { "Task" })
+        errors = when {
+            parsed.errors.isNotEmpty() -> parsed.errors
+            parsed.graph.roots.isEmpty() -> listOf("No steps found. Paste only the script.")
+            else -> emptyList()
+        }
+        if (errors.isEmpty()) onPlan(parsed.graph)
+    }
+
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Use a chat app instead") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (request.isBlank()) {
+                    Text(
+                        "First type what you want in the Ask box, then come back here.",
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 13.sp,
+                    )
+                }
+                Text("1. Open a chat app. Your request and AURA's instructions go into its chat box (and are copied).", fontSize = 13.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(enabled = request.isNotBlank(), onClick = { open(ChatApp.CHATGPT) }) { Text("ChatGPT") }
+                    OutlinedButton(enabled = request.isNotBlank(), onClick = { open(ChatApp.CLAUDE) }) { Text("Claude") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(enabled = request.isNotBlank(), onClick = { open(ChatApp.GEMINI) }) { Text("Gemini") }
+                    OutlinedButton(enabled = request.isNotBlank(), onClick = { open(ChatApp.OTHER) }) { Text("Other...") }
+                }
+                if (info.isNotEmpty()) Text(info, fontSize = 12.sp, color = Color.Gray)
+                Text("2. Send it. When the chat app answers, copy the script (use its Copy button).", fontSize = 13.sp)
+                Text("3. Come back to AURA, paste it below and tap Check plan.", fontSize = 13.sp)
+                OutlinedTextField(
+                    value = pasted,
+                    onValueChange = { pasted = it },
+                    label = { Text("Paste the plan here") },
+                    minLines = 4,
+                    maxLines = 8,
+                    modifier = Modifier.fillMaxWidth(),
+                    textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { pasted = clipboard.getText()?.text.orEmpty() }) { Text("Paste") }
+                    Button(enabled = pasted.isNotBlank(), onClick = { check() }) { Text("Check plan") }
+                }
+                errors.forEach { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
+    )
 }
 
 @Composable

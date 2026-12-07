@@ -12,8 +12,8 @@ android {
         applicationId = "com.aura.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.4.3"
+        versionCode = 8
+        versionName = "0.4.4"
     }
 
     // Signing values come from environment variables (CI secrets), never from source code.

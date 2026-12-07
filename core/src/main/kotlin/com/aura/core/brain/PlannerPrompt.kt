@@ -38,6 +38,18 @@ GUIDELINES
 - Never type passwords or other secrets.
 """.trim()
 
+    /**
+     * Prompt for pasting into a normal chat app (ChatGPT, Claude, Gemini ...) when no API is available.
+     * Contains the same instructions the built-in planner uses plus the user's request.
+     */
+    fun manualPrompt(request: String, appNames: List<String> = emptyList()): String =
+        system(appNames) +
+            "\n\nCHAT APP NOTE\n" +
+            "- You are being used in a normal chat app. This overrides the earlier \"no code fences\" rule: " +
+            "put the finished script inside ONE plain code block with nothing else outside it, so I can copy it with the Copy button.\n" +
+            "- If you need to ask me something first, reply with one line starting with ASK: and wait for my answer.\n\n" +
+            "USER REQUEST\n" + request.trim()
+
     fun system(appNames: List<String>): String {
         if (appNames.isEmpty()) return base
         return base + "\n\nINSTALLED APPS (use these exact names with launch):\n" + appNames.joinToString(", ")
