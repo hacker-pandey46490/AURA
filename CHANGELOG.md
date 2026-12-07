@@ -1,4 +1,8 @@
 # Changelog
+## 0.4.5
+- CI can sign debug builds with one permanent key (GitHub secret AURA_DEBUG_KEYSTORE_BASE64) so updates install in place
+- Phase 4 verified on device (Make a plan, Run, vague-request question)
+
 ## 0.4.4
 - Ask tab: estimated response time and progress bar (average stored in AiSettingsStore)
 - Chat app backup: share request + planner prompt to ChatGPT / Claude / Gemini, paste the script back, check, review, run

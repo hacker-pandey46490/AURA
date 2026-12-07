@@ -12,13 +12,24 @@ android {
         applicationId = "com.aura.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.4.4"
+        versionCode = 9
+        versionName = "0.4.5"
     }
 
     // Signing values come from environment variables (CI secrets), never from source code.
     val keystorePath: String? = System.getenv("AURA_KEYSTORE_PATH")
+    // One permanent debug key (from a CI secret) so every build installs over the last one.
+    // Without the secret, Gradle falls back to its temporary debug key (build still works).
+    val debugKeystorePath: String? = System.getenv("AURA_DEBUG_KEYSTORE_PATH")
     signingConfigs {
+        if (debugKeystorePath != null) {
+            getByName("debug") {
+                storeFile = file(debugKeystorePath)
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
         if (keystorePath != null) {
             create("release") {
                 storeFile = file(keystorePath)
