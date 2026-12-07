@@ -1,5 +1,9 @@
 # Changelog
-## 0.4.0 (unreleased)
+## 0.4.1 (unreleased)
+- Auto-retry (2 retries, waiting 2s then 4s) for HTTP 503 and 429 in both model providers
+- Clearer messages for exhausted quota (429) and overloaded server (503)
+
+## 0.4.0
 - AI planner: natural-language request -> task script -> reviewed and run (PlannerSession, ModelProvider)
 - Providers: Anthropic and OpenAI-compatible (cloud or local server)
 - Ask tab with clarification questions, AI settings (API key stored encrypted), connection test

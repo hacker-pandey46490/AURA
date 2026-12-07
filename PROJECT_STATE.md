@@ -6,10 +6,11 @@
 - Phase 3 - Task graph and live task tree (verified on device)
 
 ## Current phase
-Phase 4 - AI planner. Code written; awaiting CI build and on-device test.
+Phase 4 - AI planner. Built by CI and installed as 0.4.0, but end-to-end planning is NOT yet verified (Gemini returned 503, then the free quota ran out).
+The 503/429 auto-retry (0.4.1) is written but not yet built or tested.
 
 ## Implemented, NOT yet verified (Phase 4)
-- ModelProvider interface, Anthropic and OpenAI-compatible adapters
+- ModelProvider interface, Anthropic and OpenAI-compatible adapters (0.4.1: auto-retry for 503/429)
 - PlannerSession (ask / plan / auto-fix loop) with unit tests using a fake provider
 - Ask tab, AI settings dialog (encrypted key storage, connection test)
 - `enter` action
@@ -21,11 +22,11 @@ Phase 4 - AI planner. Code written; awaiting CI build and on-device test.
 ## Known limitations
 - Planner cannot see the screen; plans are guesses verified at run time.
 - Enter key needs Android 11+.
-- Model replies are not unit-tested against a real service (needs a device and an API key).
+- Free-tier models (for example Gemini through the OpenAI-compatible endpoint) can hit hard quota limits (429); switch model or key.
 
 ## Build status
-Phase 3 passing (v0.3.0). Phase 4 not built yet.
+Phase 4 (0.4.0) CI passed. 0.4.1 not built yet.
 
 ## Next development steps
-1. Build Phase 4, fix compile errors, test with a real model, record results.
-2. Phase 5: observe-decide loop.
+1. Build 0.4.1, install it, test with a working free model (Test connection, Make a plan, Run, vague request).
+2. Phase 5: observe-decide loop (screen-aware planning).
