@@ -548,45 +548,6 @@ private fun ChatBackupDialog(
                     Button(enabled = pasted.isNotBlank(), onClick = { check() }) { Text("Check plan") }
                 }
                 errors.forEach { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
-    saveName?.let { initial ->
-        NameDialog(
-            title = "Save script",
-            initial = initial,
-            onSave = { n ->
-                scriptStore.save(n, script)
-                saved = scriptStore.list()
-                saveName = null
-            },
-            onCancel = { saveName = null },
-        )
-    }
-    if (showLibrary) {
-        AlertDialog(
-            onDismissRequest = { showLibrary = false },
-            title = { Text("My scripts") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (saved.isEmpty()) {
-                        Text("Nothing saved yet. Write a script and tap Save, or save a finished agent run from the Ask tab.", fontSize = 13.sp)
-                    }
-                    saved.forEach { item ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(item.name, modifier = Modifier.weight(1f))
-                            TextButton(onClick = {
-                                script = item.script
-                                showLibrary = false
-                            }) { Text("Load") }
-                            TextButton(onClick = {
-                                scriptStore.delete(item.name)
-                                saved = scriptStore.list()
-                            }) { Text("Delete") }
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { showLibrary = false }) { Text("Close") } },
-        )
-    }
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
@@ -733,6 +694,45 @@ private fun ColumnScope.ScriptTab(
         }
     }
     errors.forEach { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
+    saveName?.let { initial ->
+        NameDialog(
+            title = "Save script",
+            initial = initial,
+            onSave = { n ->
+                scriptStore.save(n, script)
+                saved = scriptStore.list()
+                saveName = null
+            },
+            onCancel = { saveName = null },
+        )
+    }
+    if (showLibrary) {
+        AlertDialog(
+            onDismissRequest = { showLibrary = false },
+            title = { Text("My scripts") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (saved.isEmpty()) {
+                        Text("Nothing saved yet. Write a script and tap Save, or save a finished agent run from the Ask tab.", fontSize = 13.sp)
+                    }
+                    saved.forEach { item ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(item.name, modifier = Modifier.weight(1f))
+                            TextButton(onClick = {
+                                script = item.script
+                                showLibrary = false
+                            }) { Text("Load") }
+                            TextButton(onClick = {
+                                scriptStore.delete(item.name)
+                                saved = scriptStore.list()
+                            }) { Text("Delete") }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showLibrary = false }) { Text("Close") } },
+        )
+    }
 
     TaskTree()
 

@@ -39,7 +39,7 @@ Phase 5a - Agent mode (observe -> decide -> act), built as 0.5.0. First on-devic
 - Each CI debug build uses a different signing key, so Android needs an uninstall first (this erases settings and the accessibility permission).
 
 ## Build status
-0.4.5 built. 0.5.0 built and installed. 0.6.0 not built yet.
+0.4.5 built. 0.5.0 built and installed. 0.6.0 failed to compile (misplaced code); 0.6.1 fixes it, not built yet.
 
 ## Next development steps
 1. Build 0.5.0, install over 0.4.5 (should keep settings), test Agent mode.

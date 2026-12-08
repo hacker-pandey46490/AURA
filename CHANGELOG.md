@@ -1,4 +1,7 @@
 # Changelog
+## 0.6.1
+- Fix build error: Script tab save/library dialogs were inserted in the wrong function (0.6.0 did not compile)
+
 ## 0.6.0
 - My scripts: save the Script tab text, load and delete saved scripts (stored encrypted on the phone)
 - After a successful agent run, "Save as script" keeps the steps that worked so the task can be replayed without the AI (no quota)
