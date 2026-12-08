@@ -105,6 +105,7 @@ fun HomeScreen(
     onStartAgent: (String) -> Unit,
     onStop: () -> Unit,
     settingsStore: AiSettingsStore,
+    scriptStore: ScriptStore,
     appNames: () -> List<String>,
 ) {
     val agentPrompt by AuraRuntime.agentPrompt.collectAsState()
@@ -134,8 +135,8 @@ fun HomeScreen(
                         Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("Demo") })
                     }
                     when (tab) {
-                        0 -> AskTab(status, settingsStore, appNames, onStartGraph, onStartAgent, onStop)
-                        1 -> ScriptTab(status, onStartGraph, onStop)
+                        0 -> AskTab(status, settingsStore, scriptStore, appNames, onStartGraph, onStartAgent, onStop)
+                        1 -> ScriptTab(status, scriptStore, onStartGraph, onStop)
                         else -> DemoTab(onRunDemo, onStop)
                     }
                 }
@@ -151,6 +152,7 @@ fun HomeScreen(
 private fun ColumnScope.AskTab(
     status: AgentStatus,
     settingsStore: AiSettingsStore,
+    scriptStore: ScriptStore,
     appNames: () -> List<String>,
     onStartGraph: (TaskGraph, Boolean) -> Unit,
     onStartAgent: (String) -> Unit,
@@ -170,6 +172,9 @@ private fun ColumnScope.AskTab(
     var agentMode by rememberSaveable { mutableStateOf(false) }
     var showConsent by remember { mutableStateOf(false) }
     val agentLog by AuraRuntime.agentLog.collectAsState()
+    val agentScript by AuraRuntime.agentScript.collectAsState()
+    var saveName by remember { mutableStateOf<String?>(null) }
+    var savedNotice by remember { mutableStateOf<String?>(null) }
     var seconds by remember { mutableIntStateOf(0) }
     val running = status == AgentStatus.RUNNING
     val estimateMs = remember(thinking) { settingsStore.estimateMs() }
@@ -285,6 +290,27 @@ private fun ColumnScope.AskTab(
             }
         }
     }
+    if (!running && status == AgentStatus.COMPLETED && agentScript.isNotBlank()) {
+        Text(
+            "Finished. Save this run as a script to repeat it later without the AI (no quota used).",
+            fontSize = 12.sp,
+            color = Color.Gray,
+        )
+        Button(onClick = { saveName = request.trim().take(30).ifEmpty { "Agent task" } }) { Text("Save as script") }
+    }
+    savedNotice?.let { Text(it, fontSize = 12.sp, color = Color.Gray) }
+    saveName?.let { initial ->
+        NameDialog(
+            title = "Save as script",
+            initial = initial,
+            onSave = { n ->
+                val ok = scriptStore.save(n, agentScript)
+                savedNotice = if (ok) "Saved \"${n.trim()}\". Run it from Script tab > My scripts." else "Could not save the script."
+                saveName = null
+            },
+            onCancel = { saveName = null },
+        )
+    }
     if (thinking) {
         val estimateSeconds = estimateMs?.let { (it / 1000).toInt().coerceAtLeast(1) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -382,6 +408,26 @@ private fun ColumnScope.AskTab(
             onClose = { showBackup = false },
         )
     }
+}
+
+@Composable
+private fun NameDialog(title: String, initial: String, onSave: (String) -> Unit, onCancel: () -> Unit) {
+    var name by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(title) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("Name") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = { TextButton(onClick = { onSave(name) }, enabled = name.isNotBlank()) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } },
+    )
 }
 
 /** Shown whenever the agent needs the user: approve a risky step, or answer a question. */
@@ -502,6 +548,45 @@ private fun ChatBackupDialog(
                     Button(enabled = pasted.isNotBlank(), onClick = { check() }) { Text("Check plan") }
                 }
                 errors.forEach { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
+    saveName?.let { initial ->
+        NameDialog(
+            title = "Save script",
+            initial = initial,
+            onSave = { n ->
+                scriptStore.save(n, script)
+                saved = scriptStore.list()
+                saveName = null
+            },
+            onCancel = { saveName = null },
+        )
+    }
+    if (showLibrary) {
+        AlertDialog(
+            onDismissRequest = { showLibrary = false },
+            title = { Text("My scripts") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (saved.isEmpty()) {
+                        Text("Nothing saved yet. Write a script and tap Save, or save a finished agent run from the Ask tab.", fontSize = 13.sp)
+                    }
+                    saved.forEach { item ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(item.name, modifier = Modifier.weight(1f))
+                            TextButton(onClick = {
+                                script = item.script
+                                showLibrary = false
+                            }) { Text("Load") }
+                            TextButton(onClick = {
+                                scriptStore.delete(item.name)
+                                saved = scriptStore.list()
+                            }) { Text("Delete") }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showLibrary = false }) { Text("Close") } },
+        )
+    }
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
@@ -595,6 +680,7 @@ private fun AiSettingsDialog(store: AiSettingsStore, onClose: () -> Unit) {
 @Composable
 private fun ColumnScope.ScriptTab(
     status: AgentStatus,
+    scriptStore: ScriptStore,
     onStartGraph: (TaskGraph, Boolean) -> Unit,
     onStop: () -> Unit,
 ) {
@@ -602,6 +688,9 @@ private fun ColumnScope.ScriptTab(
     var errors by remember { mutableStateOf<List<String>>(emptyList()) }
     var pending by remember { mutableStateOf<TaskGraph?>(null) }
     var holdOnFailure by rememberSaveable { mutableStateOf(true) }
+    var saved by remember { mutableStateOf(scriptStore.list()) }
+    var showLibrary by remember { mutableStateOf(false) }
+    var saveName by remember { mutableStateOf<String?>(null) }
     val running = status == AgentStatus.RUNNING
 
     OutlinedTextField(
@@ -639,6 +728,8 @@ private fun ColumnScope.ScriptTab(
                     }
                 }
             }) { Text("Review & run") }
+            TextButton(onClick = { saveName = "" }) { Text("Save") }
+            TextButton(onClick = { showLibrary = true }) { Text("My scripts (${saved.size})") }
         }
     }
     errors.forEach { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }

@@ -29,6 +29,7 @@ object AuraRuntime {
     private val _graph = MutableStateFlow<TaskGraph?>(null)
     private val _nodeStatuses = MutableStateFlow<Map<String, NodeStatus>>(emptyMap())
     private val _agentLog = MutableStateFlow<List<String>>(emptyList())
+    private val _agentScript = MutableStateFlow("")
     private val _agentPrompt = MutableStateFlow<AgentPrompt?>(null)
     private var agentAnswer: CompletableDeferred<String?>? = null
 
@@ -43,6 +44,9 @@ object AuraRuntime {
     /** Live log of what the agent is doing (typed text is never included). */
     val agentLog: StateFlow<List<String>> = _agentLog
 
+    /** Script of the last finished agent run (empty if none), so the user can save it. */
+    val agentScript: StateFlow<String> = _agentScript
+
     /** Set while the agent waits for the user to answer or approve something. */
     val agentPrompt: StateFlow<AgentPrompt?> = _agentPrompt
 
@@ -52,6 +56,7 @@ object AuraRuntime {
     internal fun setServiceConnected(value: Boolean) { _serviceConnected.value = value }
 
     internal fun begin(label: String) {
+        _agentScript.value = ""
         _status.value = AgentStatus.RUNNING
         _message.value = "Running: $label"
     }
@@ -59,6 +64,8 @@ object AuraRuntime {
     internal fun publishDump(text: String) { _dump.value = text }
 
     internal fun setMessage(text: String) { _message.value = text }
+
+    internal fun setAgentScript(script: String) { _agentScript.value = script }
 
     internal fun resetAgentLog() { _agentLog.value = emptyList() }
 

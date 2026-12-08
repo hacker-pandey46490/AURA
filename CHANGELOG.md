@@ -1,4 +1,8 @@
 # Changelog
+## 0.6.0
+- My scripts: save the Script tab text, load and delete saved scripts (stored encrypted on the phone)
+- After a successful agent run, "Save as script" keeps the steps that worked so the task can be replayed without the AI (no quota)
+
 ## 0.5.0
 - Phase 5a: Agent mode. The AI looks at the screen after every step, picks the next step, handles popups, asks you when unsure
 - Opt-in with a consent dialog; password fields never read, text typed in input fields never sent; risky steps need approval

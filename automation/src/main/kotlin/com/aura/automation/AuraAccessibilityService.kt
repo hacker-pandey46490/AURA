@@ -222,7 +222,10 @@ class AuraAccessibilityService : AccessibilityService() {
                 val runner = factory.createTaskRunner(pause = { delay(it) })
                 val loop = AgentLoop(provider, observer, runner, appNames)
                 when (val outcome = loop.run(goal, hooks)) {
-                    is AgentOutcome.Done -> AuraRuntime.finish(true, outcome.summary)
+                    is AgentOutcome.Done -> {
+                        AuraRuntime.setAgentScript(loop.successfulSteps.joinToString("\n"))
+                        AuraRuntime.finish(true, outcome.summary)
+                    }
                     is AgentOutcome.Failed -> AuraRuntime.finish(false, outcome.reason)
                     is AgentOutcome.Stopped -> AuraRuntime.finish(false, outcome.reason)
                 }

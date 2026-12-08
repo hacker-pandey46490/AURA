@@ -7,7 +7,7 @@
 - Phase 4 - AI planner (verified on device with 0.4.4)
 
 ## Current phase
-Phase 5a - Agent mode (observe -> decide -> act). Source is 0.5.0: written, NOT yet built or verified on device.
+Phase 5a - Agent mode (observe -> decide -> act), built as 0.5.0. First on-device test: Settings opened but the Wi-Fi click failed (possibly the phone says WLAN); daily free quota ran out, so not verified. Source is now 0.6.0.
 0.4.5 (permanent debug signing) built; in-place update still to be confirmed by installing 0.5.0 over it.
 
 ## Verified on device in 0.4.4
@@ -17,6 +17,11 @@ Phase 5a - Agent mode (observe -> decide -> act). Source is 0.5.0: written, NOT 
 - 0.4.4: estimated response time + progress bar; Chat app backup (ChatBackup.kt, ChatBackupDialog, PlannerPrompt.manualPrompt)
 - PlannerSession (ask / plan / auto-fix loop) with unit tests using a fake provider
 - `enter` action
+
+## Phase 6a (0.6.0, unverified)
+- Script library (ScriptStore) in the Script tab: Save, My scripts (Load / Delete)
+- "Save as script" after a finished agent run
+- Recording by watching the user's own taps is NOT built yet (planned 0.6.1)
 
 ## Phase 5a checklist (unverified)
 - Agent switch + consent dialog in the Ask tab; Start agent; live log
@@ -34,7 +39,7 @@ Phase 5a - Agent mode (observe -> decide -> act). Source is 0.5.0: written, NOT 
 - Each CI debug build uses a different signing key, so Android needs an uninstall first (this erases settings and the accessibility permission).
 
 ## Build status
-0.4.5 built. 0.5.0 not built yet.
+0.4.5 built. 0.5.0 built and installed. 0.6.0 not built yet.
 
 ## Next development steps
 1. Build 0.5.0, install over 0.4.5 (should keep settings), test Agent mode.

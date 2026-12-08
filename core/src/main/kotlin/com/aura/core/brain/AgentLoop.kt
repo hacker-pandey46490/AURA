@@ -43,7 +43,13 @@ class AgentLoop(
     private val appNames: List<String> = emptyList(),
     private val maxSteps: Int = 25,
 ) {
+    private val executed = mutableListOf<String>()
+
+    /** Script lines of the steps that ran successfully, so a finished run can be saved and replayed without AI. */
+    val successfulSteps: List<String> get() = executed.toList()
+
     suspend fun run(goal: String, hooks: AgentHooks): AgentOutcome {
+        executed.clear()
         val system = ChatMessage(ChatRole.SYSTEM, AgentPrompt.system(appNames))
         val progress = ArrayDeque<String>()
         val recent = ArrayDeque<String>()
@@ -121,6 +127,7 @@ class AgentLoop(
                     hooks.onEvent(AgentEvent(AgentEvent.Kind.ACTION, label))
                     val outcome = runner.runStep(decision.step)
                     steps++
+                    if (outcome.success) executed += decision.line
                     val verdict = if (outcome.success) "ok" else "FAILED (${outcome.detail})"
                     progress.addLast("${steps}. ${decision.line} -> $verdict")
                     trim(progress)

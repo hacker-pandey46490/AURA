@@ -14,6 +14,7 @@ import com.aura.core.graph.TaskGraph
 class MainActivity : ComponentActivity() {
 
     private val settingsStore by lazy { AiSettingsStore(this) }
+    private val scriptStore by lazy { ScriptStore(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,6 +32,7 @@ class MainActivity : ComponentActivity() {
                 onStartAgent = ::startAgent,
                 onStop = { AuraAccessibilityService.instance?.stopAutomation() },
                 settingsStore = settingsStore,
+                scriptStore = scriptStore,
                 appNames = ::launchableAppNames,
             )
         }

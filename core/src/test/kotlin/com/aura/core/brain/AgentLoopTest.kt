@@ -75,6 +75,19 @@ class AgentLoopTest {
     }
 
     @Test
+    fun successfulStepsCanBeSavedAsAScript() = runBlocking<Unit> {
+        val exec = FakeExecutor()
+        val provider = Scripted(listOf("ACT: launch Settings", "ACT: click text:Wi-Fi", "DONE: ok"))
+        val l = loop(provider, exec, FakeObserver(listOf(idle)))
+        l.run("open wifi", FakeHooks())
+        assertEquals(listOf("launch Settings", "click text:Wi-Fi"), l.successfulSteps)
+
+        val failing = loop(Scripted(listOf("ACT: click text:Nope", "FAIL: x")), FakeExecutor(ok = false), FakeObserver(listOf(idle)))
+        failing.run("x", FakeHooks())
+        assertTrue(failing.successfulSteps.isEmpty())
+    }
+
+    @Test
     fun answerToAQuestionReachesTheNextPrompt() = runBlocking<Unit> {
         val provider = Scripted(listOf("ASK: Which contact?", "DONE: ok"))
         val outcome = loop(provider, FakeExecutor(), FakeObserver(listOf(idle))).run("call someone", FakeHooks(answer = "Anna"))
