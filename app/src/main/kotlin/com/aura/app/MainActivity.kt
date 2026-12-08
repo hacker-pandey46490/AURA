@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
                 },
                 onRunDemo = ::runDemo,
                 onStartGraph = ::startGraph,
+                onStartAgent = ::startAgent,
                 onStop = { AuraAccessibilityService.instance?.stopAutomation() },
                 settingsStore = settingsStore,
                 appNames = ::launchableAppNames,
@@ -52,6 +53,23 @@ class MainActivity : ComponentActivity() {
             return
         }
         service.startGraph(graph, holdOnFailure)
+    }
+
+    private fun startAgent(goal: String) {
+        val service = AuraAccessibilityService.instance
+        if (service == null) {
+            toastServiceOff()
+            return
+        }
+        val settings = settingsStore.load()
+        if (!settings.isConfigured) {
+            Toast.makeText(this, "Set up the AI first (AI settings)", Toast.LENGTH_LONG).show()
+            return
+        }
+        val names = if (settings.shareAppNames) launchableAppNames() else emptyList()
+        service.startAgent(goal, createProvider(settings), names)
+        // Leave AURA so the agent can see and use the other apps.
+        startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     /** Names of launcher apps, shared with the AI only if the user switched that on. */

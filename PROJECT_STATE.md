@@ -7,7 +7,8 @@
 - Phase 4 - AI planner (verified on device with 0.4.4)
 
 ## Current phase
-Between Phase 4 (done) and Phase 5. 0.4.5 adds permanent debug signing (written, not yet verified).
+Phase 5a - Agent mode (observe -> decide -> act). Source is 0.5.0: written, NOT yet built or verified on device.
+0.4.5 (permanent debug signing) built; in-place update still to be confirmed by installing 0.5.0 over it.
 
 ## Verified on device in 0.4.4
 - 0.4.1: auto-retry (2s, 4s) for HTTP 503/429 in both providers
@@ -17,8 +18,13 @@ Between Phase 4 (done) and Phase 5. 0.4.5 adds permanent debug signing (written,
 - PlannerSession (ask / plan / auto-fix loop) with unit tests using a fake provider
 - `enter` action
 
+## Phase 5a checklist (unverified)
+- Agent switch + consent dialog in the Ask tab; Start agent; live log
+- Approve / Question dialogs; overlay "ANSWER IN AURA" (bringing AURA forward from the background is untested)
+- Risky-step approval, repeat blocking, 25-step limit
+
 ## Pending features
-- Screen-aware planning and re-planning (Phase 5)
+- Phase 5b: plan + agent hybrid, AI decision nodes inside scripts
 - Recording/replay (6), memory (7), studios (8), plugin SDK incl. voice (9)
 
 ## Known limitations
@@ -28,8 +34,8 @@ Between Phase 4 (done) and Phase 5. 0.4.5 adds permanent debug signing (written,
 - Each CI debug build uses a different signing key, so Android needs an uninstall first (this erases settings and the accessibility permission).
 
 ## Build status
-0.4.4 built and installed. 0.4.5 not built yet.
+0.4.5 built. 0.5.0 not built yet.
 
 ## Next development steps
-1. Create the debug keystore secret, build 0.4.5, install once (uninstall old), then confirm updates install in place.
-2. Phase 5: observe-decide loop (opt-in, passwords never sent).
+1. Build 0.5.0, install over 0.4.5 (should keep settings), test Agent mode.
+2. Phase 5b, then Phase 6 recording/replay.

@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aura.automation.AgentPrompt
 import com.aura.automation.AuraRuntime
 import com.aura.core.brain.ChatMessage
 import com.aura.core.brain.ChatRole
@@ -101,10 +102,12 @@ fun HomeScreen(
     onOpenAppInfo: () -> Unit,
     onRunDemo: () -> Unit,
     onStartGraph: (TaskGraph, Boolean) -> Unit,
+    onStartAgent: (String) -> Unit,
     onStop: () -> Unit,
     settingsStore: AiSettingsStore,
     appNames: () -> List<String>,
 ) {
+    val agentPrompt by AuraRuntime.agentPrompt.collectAsState()
     val connected by AuraRuntime.serviceConnected.collectAsState()
     val status by AuraRuntime.status.collectAsState()
     val message by AuraRuntime.message.collectAsState()
@@ -131,12 +134,13 @@ fun HomeScreen(
                         Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("Demo") })
                     }
                     when (tab) {
-                        0 -> AskTab(status, settingsStore, appNames, onStartGraph, onStop)
+                        0 -> AskTab(status, settingsStore, appNames, onStartGraph, onStartAgent, onStop)
                         1 -> ScriptTab(status, onStartGraph, onStop)
                         else -> DemoTab(onRunDemo, onStop)
                     }
                 }
             }
+            agentPrompt?.let { AgentPromptDialog(it) }
         }
     }
 }
@@ -149,6 +153,7 @@ private fun ColumnScope.AskTab(
     settingsStore: AiSettingsStore,
     appNames: () -> List<String>,
     onStartGraph: (TaskGraph, Boolean) -> Unit,
+    onStartAgent: (String) -> Unit,
     onStop: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -162,6 +167,9 @@ private fun ColumnScope.AskTab(
     var showSettings by remember { mutableStateOf(false) }
     var planJob by remember { mutableStateOf<Job?>(null) }
     var showBackup by remember { mutableStateOf(false) }
+    var agentMode by rememberSaveable { mutableStateOf(false) }
+    var showConsent by remember { mutableStateOf(false) }
+    val agentLog by AuraRuntime.agentLog.collectAsState()
     var seconds by remember { mutableIntStateOf(0) }
     val running = status == AgentStatus.RUNNING
     val estimateMs = remember(thinking) { settingsStore.estimateMs() }
@@ -225,9 +233,40 @@ private fun ColumnScope.AskTab(
         enabled = !thinking && !running,
         modifier = Modifier.fillMaxWidth(),
     )
+    if (!running) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Switch(
+                checked = agentMode,
+                onCheckedChange = { on ->
+                    if (on && !settingsStore.agentConsent()) {
+                        showConsent = true
+                    } else {
+                        agentMode = on
+                    }
+                },
+                enabled = !thinking,
+            )
+            Text("Agent mode: the AI looks at the screen as it works", fontSize = 13.sp)
+        }
+    }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (running) {
             RunButtons(onStop)
+        } else if (agentMode) {
+            Button(
+                onClick = {
+                    val settings = settingsStore.load()
+                    if (!settings.isConfigured) {
+                        problem = "Set up the AI first: tap \"AI settings\"."
+                        showSettings = true
+                    } else {
+                        problem = null
+                        onStartAgent(request)
+                    }
+                },
+                enabled = request.isNotBlank() && !thinking,
+            ) { Text("Start agent") }
+            TextButton(onClick = { showSettings = true }) { Text("AI settings") }
         } else {
             Button(
                 onClick = { submit(request, true) },
@@ -236,8 +275,15 @@ private fun ColumnScope.AskTab(
             TextButton(onClick = { showSettings = true }) { Text("AI settings") }
         }
     }
-    if (!running) {
+    if (!running && !agentMode) {
         TextButton(onClick = { showBackup = true }) { Text("No AI or it failed? Use a chat app instead") }
+    }
+    if (agentLog.isNotEmpty() && (agentMode || running)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).weight(1f, fill = false)) {
+            agentLog.takeLast(15).forEach { line ->
+                Text(line, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+            }
+        }
     }
     if (thinking) {
         val estimateSeconds = estimateMs?.let { (it / 1000).toInt().coerceAtLeast(1) }
@@ -300,6 +346,30 @@ private fun ColumnScope.AskTab(
     if (showSettings) {
         AiSettingsDialog(settingsStore) { showSettings = false }
     }
+    if (showConsent) {
+        AlertDialog(
+            onDismissRequest = { showConsent = false },
+            title = { Text("Let the AI see your screen?") },
+            text = {
+                Text(
+                    "In agent mode, AURA sends the text it can read on your screen (button names, labels, " +
+                        "messages and other text shown) to the AI service you set up, after every step.\n\n" +
+                        "Password fields are never read, and text typed into input fields is not sent. " +
+                        "But anything else on the screen can be, so do not use agent mode on screens " +
+                        "showing private information such as banking or medical details.\n\n" +
+                        "Risky steps (send, pay, delete) always ask you first. You can stop at any time.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    settingsStore.setAgentConsent(true)
+                    agentMode = true
+                    showConsent = false
+                }) { Text("I understand, turn on") }
+            },
+            dismissButton = { TextButton(onClick = { showConsent = false }) { Text("Cancel") } },
+        )
+    }
     if (showBackup) {
         ChatBackupDialog(
             request = request,
@@ -311,6 +381,45 @@ private fun ColumnScope.AskTab(
             },
             onClose = { showBackup = false },
         )
+    }
+}
+
+/** Shown whenever the agent needs the user: approve a risky step, or answer a question. */
+@Composable
+private fun AgentPromptDialog(prompt: AgentPrompt) {
+    when (prompt) {
+        is AgentPrompt.Approve -> AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Allow this step?") },
+            text = {
+                Text("The agent wants to: ${prompt.action}\n\nWhy it needs your OK: ${prompt.reason}. It may send, pay, delete or change something.")
+            },
+            confirmButton = { TextButton(onClick = { AuraRuntime.answerAgent("yes") }) { Text("Allow") } },
+            dismissButton = { TextButton(onClick = { AuraRuntime.answerAgent(null) }) { Text("Stop agent") } },
+        )
+        is AgentPrompt.Question -> {
+            var text by remember { mutableStateOf("") }
+            AlertDialog(
+                onDismissRequest = {},
+                title = { Text("The agent has a question") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(prompt.text)
+                        OutlinedTextField(
+                            value = text,
+                            onValueChange = { text = it },
+                            label = { Text("Your answer") },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text("Do not type passwords or codes here: they would be sent to the AI.", fontSize = 12.sp, color = Color.Gray)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { AuraRuntime.answerAgent(text) }, enabled = text.isNotBlank()) { Text("Send") }
+                },
+                dismissButton = { TextButton(onClick = { AuraRuntime.answerAgent(null) }) { Text("Stop agent") } },
+            )
+        }
     }
 }
 

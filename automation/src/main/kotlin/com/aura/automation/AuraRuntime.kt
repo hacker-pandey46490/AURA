@@ -9,8 +9,15 @@ import com.aura.core.model.StepProgress
 import com.aura.core.model.StepState
 import com.aura.core.model.StepUpdate
 import com.aura.core.model.TaskStep
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+
+/** Something the agent needs from the user while it works on another app. */
+sealed interface AgentPrompt {
+    data class Approve(val action: String, val reason: String) : AgentPrompt
+    data class Question(val text: String) : AgentPrompt
+}
 
 /** Process-wide observable state shared between the service and the UI. */
 object AuraRuntime {
@@ -21,6 +28,9 @@ object AuraRuntime {
     private val _steps = MutableStateFlow<List<StepProgress>>(emptyList())
     private val _graph = MutableStateFlow<TaskGraph?>(null)
     private val _nodeStatuses = MutableStateFlow<Map<String, NodeStatus>>(emptyMap())
+    private val _agentLog = MutableStateFlow<List<String>>(emptyList())
+    private val _agentPrompt = MutableStateFlow<AgentPrompt?>(null)
+    private var agentAnswer: CompletableDeferred<String?>? = null
 
     val serviceConnected: StateFlow<Boolean> = _serviceConnected
     val status: StateFlow<AgentStatus> = _status
@@ -29,6 +39,12 @@ object AuraRuntime {
     val steps: StateFlow<List<StepProgress>> = _steps
     val graph: StateFlow<TaskGraph?> = _graph
     val nodeStatuses: StateFlow<Map<String, NodeStatus>> = _nodeStatuses
+
+    /** Live log of what the agent is doing (typed text is never included). */
+    val agentLog: StateFlow<List<String>> = _agentLog
+
+    /** Set while the agent waits for the user to answer or approve something. */
+    val agentPrompt: StateFlow<AgentPrompt?> = _agentPrompt
 
     /** Pause / skip / retry controls shared by the UI and the on-screen overlay. */
     val control = RunControl()
@@ -41,6 +57,28 @@ object AuraRuntime {
     }
 
     internal fun publishDump(text: String) { _dump.value = text }
+
+    internal fun setMessage(text: String) { _message.value = text }
+
+    internal fun resetAgentLog() { _agentLog.value = emptyList() }
+
+    internal fun logAgent(line: String) { _agentLog.value = (_agentLog.value + line).takeLast(40) }
+
+    /** Suspends until the UI calls [answerAgent]. Returns null if the user stopped instead. */
+    internal suspend fun requestAgentInput(prompt: AgentPrompt): String? {
+        val d = CompletableDeferred<String?>()
+        agentAnswer = d
+        _agentPrompt.value = prompt
+        try {
+            return d.await()
+        } finally {
+            _agentPrompt.value = null
+            agentAnswer = null
+        }
+    }
+
+    /** Called by the UI: the answer text, "yes" for an approval, or null to stop the agent. */
+    fun answerAgent(answer: String?) { agentAnswer?.complete(answer) }
 
     internal fun initProgress(steps: List<TaskStep>) {
         _steps.value = steps.map { StepProgress(it.label, StepState.PENDING, "", 0) }

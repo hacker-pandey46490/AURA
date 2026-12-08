@@ -3,6 +3,11 @@ package com.aura.automation
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.view.accessibility.AccessibilityEvent
+import com.aura.core.brain.AgentEvent
+import com.aura.core.brain.AgentHooks
+import com.aura.core.brain.AgentLoop
+import com.aura.core.brain.AgentOutcome
+import com.aura.core.brain.ModelProvider
 import com.aura.core.graph.FailureDecision
 import com.aura.core.graph.GraphOutcome
 import com.aura.core.graph.TaskGraph
@@ -171,6 +176,84 @@ class AuraAccessibilityService : AccessibilityService() {
         }
     }
 
+    /**
+     * Agent mode: the AI looks at the screen after every step and decides what to do next.
+     * The caller (UI) must have the user's consent to send screen text to the AI before calling this.
+     */
+    fun startAgent(goal: String, provider: ModelProvider, appNames: List<String>) {
+        if (goal.isBlank() || taskJob?.isActive == true) return
+        AuraRuntime.clearGraph()
+        taskJob = scope.launch {
+            AuraRuntime.begin("agent")
+            AuraRuntime.initProgress(emptyList())
+            AuraRuntime.control.reset()
+            AuraRuntime.resetAgentLog()
+            overlay.show()
+            val modeJob = launch {
+                AuraRuntime.control.paused.collect { overlay.setMode(if (it) OverlayMode.PAUSED else OverlayMode.RUNNING) }
+            }
+            val hooks = object : AgentHooks {
+                override fun onEvent(event: AgentEvent) {
+                    val prefix = when (event.kind) {
+                        AgentEvent.Kind.THINKING -> "..."
+                        AgentEvent.Kind.ACTION -> ">"
+                        AgentEvent.Kind.RESULT -> "  "
+                        AgentEvent.Kind.INFO -> "i"
+                        AgentEvent.Kind.ASK -> "?"
+                        AgentEvent.Kind.DONE -> "OK"
+                        AgentEvent.Kind.FAILED -> "X"
+                    }
+                    AuraRuntime.logAgent("$prefix ${event.text}")
+                    AuraRuntime.setMessage("Agent: ${event.text}")
+                }
+
+                override suspend fun approve(action: String, reason: String): Boolean {
+                    val answer = askInAura(AgentPrompt.Approve(action, reason))
+                    return answer == "yes"
+                }
+
+                override suspend fun askUser(question: String): String? = askInAura(AgentPrompt.Question(question))
+
+                override suspend fun beforeStep() {
+                    if (AuraRuntime.control.isPaused) AuraRuntime.control.awaitResume()
+                }
+            }
+            try {
+                val runner = factory.createTaskRunner(pause = { delay(it) })
+                val loop = AgentLoop(provider, observer, runner, appNames)
+                when (val outcome = loop.run(goal, hooks)) {
+                    is AgentOutcome.Done -> AuraRuntime.finish(true, outcome.summary)
+                    is AgentOutcome.Failed -> AuraRuntime.finish(false, outcome.reason)
+                    is AgentOutcome.Stopped -> AuraRuntime.finish(false, outcome.reason)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AuraRuntime.finish(success = false, message = "Agent failed: ${e.message}")
+            } finally {
+                modeJob.cancel()
+                overlay.hide()
+            }
+        }
+    }
+
+    /** Brings AURA forward so the user can answer, and waits for the answer. */
+    private suspend fun askInAura(prompt: AgentPrompt): String? {
+        overlay.setMode(OverlayMode.ASK)
+        openAura()
+        try {
+            return AuraRuntime.requestAgentInput(prompt)
+        } finally {
+            overlay.setMode(if (AuraRuntime.control.isPaused) OverlayMode.PAUSED else OverlayMode.RUNNING)
+        }
+    }
+
+    private fun openAura() {
+        val intent = packageManager.getLaunchIntentForPackage(packageName)
+            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+        if (intent != null) runCatching { startActivity(intent) }
+    }
+
     fun stopAutomation() {
         taskJob?.cancel()
         taskJob = null
@@ -187,6 +270,7 @@ class AuraAccessibilityService : AccessibilityService() {
             OverlayAction.RETRY -> control.decide(FailureDecision.RETRY)
             OverlayAction.SKIP -> control.decide(FailureDecision.SKIP)
             OverlayAction.STOP -> stopAutomation()
+            OverlayAction.OPEN_APP -> openAura()
         }
     }
 

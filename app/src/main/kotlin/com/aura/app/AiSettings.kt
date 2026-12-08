@@ -71,6 +71,21 @@ class AiSettingsStore(context: Context) {
         }
     }
 
+    /** True once the user agreed that screen text may be sent to the AI in agent mode. */
+    fun agentConsent(): Boolean = try {
+        prefs.getBoolean("agentConsent", false)
+    } catch (e: Exception) {
+        false
+    }
+
+    fun setAgentConsent(value: Boolean) {
+        try {
+            prefs.edit().putBoolean("agentConsent", value).apply()
+        } catch (e: Exception) {
+            // Without storage the question is simply asked again next time.
+        }
+    }
+
     fun save(settings: AiSettings) {
         try {
             prefs.edit()

@@ -1,4 +1,10 @@
 # Changelog
+## 0.5.0
+- Phase 5a: Agent mode. The AI looks at the screen after every step, picks the next step, handles popups, asks you when unsure
+- Opt-in with a consent dialog; password fields never read, text typed in input fields never sent; risky steps need approval
+- Agent log in the Ask tab; overlay shows "ANSWER IN AURA" when the agent needs you
+- AgentLoop, AgentReplyParser, ScreenView with unit tests (core)
+
 ## 0.4.5
 - CI can sign debug builds with one permanent key (GitHub secret AURA_DEBUG_KEYSTORE_BASE64) so updates install in place
 - Phase 4 verified on device (Make a plan, Run, vague-request question)

@@ -3,7 +3,7 @@
 A modular, AI-powered Android automation agent built with Kotlin, Jetpack Compose and AccessibilityService.
 Developed entirely from a phone with Termux, Git, GitHub and GitHub Actions.
 
-**Status:** Phase 4 (AI planner, 0.4.4). See PROJECT_STATE.md.
+**Status:** Phase 4 (AI planner done; Agent mode in 0.5.0). See PROJECT_STATE.md.
 
 ## Build
 Push to GitHub. The "Build debug APK" workflow runs tests and uploads `aura-debug-apk`.
@@ -51,3 +51,6 @@ Selectors: `text:Wi-Fi`, `desc:Search settings`, `id:vigour_search_edit`. Add a 
 ## Safety
 Never commit keystores, tokens or API keys. Typed text is never logged; password fields are redacted from screen dumps.
 Risky steps (send / pay / delete ...) are flagged for approval. A floating panel (PAUSE / STOP) is shown while automation runs.
+
+## Agent mode (0.5.0)
+On the Ask tab turn on **Agent mode**, accept the privacy notice, type a goal and tap **Start agent**. AURA goes to the home screen and the AI works step by step, looking at the screen after each step. Use the floating PAUSE / STOP panel at any time. Risky steps (send, pay, delete) and questions appear in AURA; if the panel shows **ANSWER IN AURA**, tap it.
