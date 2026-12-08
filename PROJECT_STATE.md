@@ -1,4 +1,6 @@
-# Project State (version 0.6.1)
+# Project State (version 0.6.2)
+
+Latest: agent WLAN goal reported working (0.6.1). 0.6.2 return-to-app after dialogs is written, NOT yet verified. Limit: the after-approval check compares the app, not the exact page.
 
 ## Completed and verified on device
 - Phase 1 Foundation; Phase 2 Action engine + task runner; Phase 3 Task graph + live tree + pause/skip/retry

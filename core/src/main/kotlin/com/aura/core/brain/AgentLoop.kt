@@ -62,7 +62,8 @@ class AgentLoop(
             if (steps >= maxSteps) return AgentOutcome.Failed("Stopped after $maxSteps steps without finishing")
 
             hooks.onEvent(AgentEvent(AgentEvent.Kind.THINKING, "Step ${steps + 1}: looking at the screen"))
-            val screen = ScreenView.render(observer.capture())
+            val snapshot = observer.capture()
+            val screen = ScreenView.render(snapshot)
             val prompt = buildPrompt(goal, progress, screen, feedback)
             feedback = null
 
@@ -122,6 +123,16 @@ class AgentLoop(
                     val reason = SensitivityGuard.reason(decision.step)
                     if (reason != null && !hooks.approve(label, reason)) {
                         return AgentOutcome.Stopped("You did not allow: $label")
+                    }
+
+                    // The approval dialog lives in AURA: never run the approved step on a different app.
+                    if (reason != null) {
+                        val now = observer.capture()?.packageName
+                        if (now == null || now != snapshot?.packageName) {
+                            hooks.onEvent(AgentEvent(AgentEvent.Kind.INFO, "App changed after approval, step not run"))
+                            feedback = "The approved step was NOT run because another app was in front. Go back to the right screen first."
+                            continue
+                        }
                     }
 
                     hooks.onEvent(AgentEvent(AgentEvent.Kind.ACTION, label))

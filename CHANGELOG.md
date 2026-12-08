@@ -1,4 +1,7 @@
 # Changelog
+## 0.6.2
+- Agent dialogs: after Allow/Send, return to the app the agent was using; an approved step is not run if another app is in front (not yet tested on device)
+
 ## docs (after 0.6.1)
 - AURA-HANDOFF.md rewritten for a new chat to continue from the repo zip; PROJECT_STATE and ROADMAP updated; rule: update the handoff every phase
 

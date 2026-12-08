@@ -123,6 +123,16 @@ class AgentLoopTest {
     }
 
     @Test
+    fun approvedStepIsNotRunOnAnotherApp() = runBlocking<Unit> {
+        val exec = FakeExecutor()
+        val screens = listOf(idle, screen(node(text = "Send", clickable = true), pkg = "com.aura.app"))
+        val provider = Scripted(listOf("ACT: click text:Send", "FAIL: x"))
+        loop(provider, exec, FakeObserver(screens)).run("send it", FakeHooks(allow = true))
+        assertTrue(exec.actions.isEmpty())
+        assertTrue(provider.prompts[1].contains("NOT run"))
+    }
+
+    @Test
     fun failedActionIsReportedBackToTheModel() = runBlocking<Unit> {
         val provider = Scripted(listOf("ACT: click text:Nope", "FAIL: not found"))
         val outcome = loop(provider, FakeExecutor(ok = false), FakeObserver(listOf(idle))).run("x", FakeHooks())

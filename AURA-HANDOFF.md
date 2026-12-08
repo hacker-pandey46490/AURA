@@ -1,6 +1,6 @@
 # AURA HANDOFF - read this fully before replying
 
-Last updated: version 0.6.1 (versionCode 12). Every phase delivery MUST update this file (see section 11).
+Last updated: version 0.6.2 (versionCode 13). Every phase delivery MUST update this file (see section 11).
 
 ## How to use this file
 Start a NEW chat and attach the current source zip of this repo (it contains this file at the top level, so nothing else is required). The original "PROJECT AURA" specification is optional: its rules are summarised in section 2. Then paste this first message:
@@ -60,7 +60,7 @@ Then I tap the APK in the Files app (Download) and choose Update. Do NOT use ter
 Permanent debug signing (0.4.5): CI signs debug builds with one keystore stored as GitHub secret `AURA_DEBUG_KEYSTORE_BASE64` (store password `android`, alias `androiddebugkey`, key password `android`). So new builds install OVER the old one and keep API key, settings and the accessibility permission. A backup of the keystore is in `Saved shares/aura-debug.keystore.bak`. Never commit it. If the secret is lost, create a new keystore (`keytool -genkeypair ...`), set the secret again, and uninstall once.
 First-run on a fresh install: App info -> menu -> "Allow restricted settings", then enable "AURA Agent" in Accessibility, then re-enter AI settings.
 
-## 4. Current status (version 0.6.1)
+## 4. Current status (version 0.6.2)
 | Phase | What | Status |
 |---|---|---|
 | 1 | Skeleton, CI, accessibility service, UI-tree dump, STOP overlay | verified on my phone |
@@ -70,6 +70,8 @@ First-run on a fresh install: App info -> menu -> "Allow restricted settings", t
 | 4.5 | Permanent debug signing key in CI | built; I installed later versions over older ones and reported it fine |
 | 5a | Agent mode: observe -> decide -> act loop, consent dialog, approve/question dialogs, agent log | built as 0.5.0. NOT verified: first test opened Settings but could not click "Wi-Fi" (my phone may call it WLAN; the log was not inspected) and my free daily quota ran out |
 | 6a | Script library (Save / My scripts / Load / Delete, encrypted) and "Save as script" after a finished agent run | 0.6.0 failed to compile (my code landed in the wrong function), fixed in 0.6.1. I installed 0.6.1 and reported "all right"; the library works per my report, "Save as script" after an agent run is NOT yet tested |
+
+Update: on 0.6.1 I reported the agent test "Open Settings and open WLAN" worked. 0.6.2 (written, not yet tested) fixes: after Allow/Send, AURA stayed in front; now it returns to the previous app, and an approved step is not run if another app is in front.
 
 Not yet verified on device: the whole agent loop end to end, the agent's question/approve dialogs, the overlay button "ANSWER IN AURA" (Android may refuse to open AURA from the background; the overlay button is the backup), saving an agent run as a script, repeat blocking, the 25-step limit.
 
@@ -86,7 +88,7 @@ core/src/main/kotlin/com/aura/core/
 - graph/: GraphModel, RunControl, GraphRunner, GraphScriptParser
 - brain/: ModelProvider, PlannerPrompt, Planner (PlannerSession), AgentModel.kt (AgentDecision, AgentReplyParser, ScreenView, AgentPrompt), AgentLoop.kt (AgentLoop, AgentHooks, AgentEvent, AgentOutcome, successfulSteps)
 - tests: core/src/test/kotlin/... (PlannerTest, ManualPromptTest, AgentLoopTest, GraphRunnerTest, parsers, TaskRunnerTest, TreeFormatterTest)
-automation/src/main/kotlin/com/aura/automation/: AuraAccessibilityService (startDemo/startTask/startGraph/startAgent/stopAutomation, askInAura/openAura), AccessibilityActionExecutor, NodeMapper (passwords redacted), StopOverlay (modes RUNNING/PAUSED/DECISION/ASK; buttons incl. "ANSWER IN AURA"), AuraRuntime (StateFlows; AgentPrompt; agentLog; agentScript; requestAgentInput/answerAgent), AgentFactory (composition root), ModelProviders (AnthropicProvider, OpenAiCompatibleProvider).
+automation/src/main/kotlin/com/aura/automation/: AuraAccessibilityService (returnToApp after dialogs; startDemo/startTask/startGraph/startAgent/stopAutomation, askInAura/openAura), AccessibilityActionExecutor, NodeMapper (passwords redacted), StopOverlay (modes RUNNING/PAUSED/DECISION/ASK; buttons incl. "ANSWER IN AURA"), AuraRuntime (StateFlows; AgentPrompt; agentLog; agentScript; requestAgentInput/answerAgent), AgentFactory (composition root), ModelProviders (AnthropicProvider, OpenAiCompatibleProvider).
 app/src/main/kotlin/com/aura/app/: MainActivity, HomeScreen (tabs Ask / Script / Demo; Agent switch + consent; AgentPromptDialog; NameDialog; My scripts dialog; ChatBackupDialog; AiSettingsDialog; plan review; task tree), AiSettings (encrypted; also estimateMs, agentConsent), ChatBackup, ScriptStore (encrypted saved scripts).
 
 ## 7. Task script language
@@ -102,7 +104,7 @@ Agent mode reply format (one line): `ACT: <step>` | `DONE: <summary>` | `ASK: <q
 - The vivo installer shows a generic error for any install problem; use the Files app, remove old/clone copies, or use adb for the real message.
 
 ## 9. Next steps (in this order)
-1. When my quota is back: retest Agent mode with a simple goal ("Open Settings and open WLAN"), then a question goal ("Call someone") and a risky one. Ask me for the agent log lines if it fails and fix the agent prompt/selectors (the Wi-Fi click failure is the first thing to diagnose). Then confirm: overlay "ANSWER IN AURA", approve/question dialogs, "Save as script" after DONE, replay of that script from My scripts.
+1. Install 0.6.2 and test the question and approve dialogs. Remaining from the earlier plan (WLAN goal now works): retest Agent mode with a simple goal ("Open Settings and open WLAN"), then a question goal ("Call someone") and a risky one. Ask me for the agent log lines if it fails and fix the agent prompt/selectors (the Wi-Fi click failure is the first thing to diagnose). Then confirm: overlay "ANSWER IN AURA", approve/question dialogs, "Save as script" after DONE, replay of that script from My scripts.
 2. Phase 6b: recording by watching my own taps (accessibility event config + Recorder -> script text, skip password fields), adaptive replay (re-find elements by text/desc/id when the screen differs).
 3. Phase 5b: plan + agent hybrid (AI decision nodes inside scripts).
 4. Phase 7 multi-app workflows + Room memory; Phase 8 dashboard/studios (edit future instructions, workflow editor); Phase 9 plugin SDK (out-of-process, signed, permissioned) with voice commands and extra providers as plugins.

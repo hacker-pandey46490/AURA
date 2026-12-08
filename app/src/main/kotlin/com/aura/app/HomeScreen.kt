@@ -1,5 +1,6 @@
 package com.aura.app
 
+import android.app.Activity
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -433,6 +434,12 @@ private fun NameDialog(title: String, initial: String, onSave: (String) -> Unit,
 /** Shown whenever the agent needs the user: approve a risky step, or answer a question. */
 @Composable
 private fun AgentPromptDialog(prompt: AgentPrompt) {
+    val activity = LocalContext.current as? Activity
+    // Send the answer, then get AURA out of the way so the agent sees the other app again.
+    fun reply(value: String) {
+        AuraRuntime.answerAgent(value)
+        activity?.moveTaskToBack(true)
+    }
     when (prompt) {
         is AgentPrompt.Approve -> AlertDialog(
             onDismissRequest = {},
@@ -440,7 +447,7 @@ private fun AgentPromptDialog(prompt: AgentPrompt) {
             text = {
                 Text("The agent wants to: ${prompt.action}\n\nWhy it needs your OK: ${prompt.reason}. It may send, pay, delete or change something.")
             },
-            confirmButton = { TextButton(onClick = { AuraRuntime.answerAgent("yes") }) { Text("Allow") } },
+            confirmButton = { TextButton(onClick = { reply("yes") }) { Text("Allow") } },
             dismissButton = { TextButton(onClick = { AuraRuntime.answerAgent(null) }) { Text("Stop agent") } },
         )
         is AgentPrompt.Question -> {
@@ -461,7 +468,7 @@ private fun AgentPromptDialog(prompt: AgentPrompt) {
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { AuraRuntime.answerAgent(text) }, enabled = text.isNotBlank()) { Text("Send") }
+                    TextButton(onClick = { reply(text) }, enabled = text.isNotBlank()) { Text("Send") }
                 },
                 dismissButton = { TextButton(onClick = { AuraRuntime.answerAgent(null) }) { Text("Stop agent") } },
             )

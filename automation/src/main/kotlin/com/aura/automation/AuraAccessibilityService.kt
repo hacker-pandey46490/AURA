@@ -242,13 +242,30 @@ class AuraAccessibilityService : AccessibilityService() {
 
     /** Brings AURA forward so the user can answer, and waits for the answer. */
     private suspend fun askInAura(prompt: AgentPrompt): String? {
+        val target = rootInActiveWindow?.packageName?.toString()
         overlay.setMode(OverlayMode.ASK)
         openAura()
         try {
-            return AuraRuntime.requestAgentInput(prompt)
+            val answer = AuraRuntime.requestAgentInput(prompt)
+            if (answer != null) returnToApp(target)
+            return answer
         } finally {
             overlay.setMode(if (AuraRuntime.control.isPaused) OverlayMode.PAUSED else OverlayMode.RUNNING)
         }
+    }
+
+    /** After an answer, waits for the app the agent was using; relaunches it if it does not come back. */
+    private suspend fun returnToApp(target: String?) {
+        if (target == null || target == packageName) return
+        delay(1200)
+        if (rootInActiveWindow?.packageName?.toString() == target) return
+        val intent = packageManager.getLaunchIntentForPackage(target)
+        if (intent != null) {
+            runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        } else {
+            performGlobalAction(GLOBAL_ACTION_HOME) // home screens have no launch intent
+        }
+        delay(1200)
     }
 
     private fun openAura() {
