@@ -1,4 +1,7 @@
 # Changelog
+## 0.7.1
+- Recording: opening an app is recorded; better names for taps; no launch lines for system popups. Not yet tested
+
 ## 0.7.0
 - Script tab: Record my taps -> script (no typed text, keyboard, password fields or PIN digits). Not yet tested on device
 

@@ -1,4 +1,6 @@
-# Project State (version 0.7.0)
+# Project State (version 0.7.1)
+
+0.7.0 recording failed on device. 0.7.1 fix written, NOT yet verified.
 
 0.7.0 tap recording (Script tab): written, NOT yet verified. Typed text is never recorded. Adaptive replay is still pending.
 

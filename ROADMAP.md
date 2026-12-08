@@ -5,7 +5,7 @@
 4. Model adapters and natural-language planner  (done, verified with 0.4.4)
 5a. Agent mode: observe -> decide -> act, popup handling, asks the user when unsure  (WLAN goal reported OK; dialog fix 0.6.2 awaiting device verification)
 6a. Script library and "save agent run as script"  (0.6.1; library reported OK, save-from-agent untested)
-6b. (part 1 written in 0.7.0) Recording the user's own taps and adaptive replay  <- next
+6b. (part 1 fix in 0.7.1, untested) Recording the user's own taps and adaptive replay  <- next
 5b. Plan + agent hybrid, AI decision nodes inside scripts
 7. Multi-app workflows and memory (Room)
 8. Dashboard studios (workflow editor, edit future instructions)

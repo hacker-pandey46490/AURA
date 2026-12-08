@@ -21,7 +21,8 @@ internal class TapRecorder(private val context: Context) {
         val click = type == AccessibilityEvent.TYPE_VIEW_CLICKED
         val long = type == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED
         val typing = type == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED
-        if (!click && !long && !typing) return
+        val opened = type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+        if (!click && !long && !typing && !opened) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg == context.packageName || pkg == keyboard || pkg == "com.android.systemui") return
         val node = event.source
@@ -31,13 +32,18 @@ internal class TapRecorder(private val context: Context) {
             recorder.inApp(null)
             return
         }
-        recorder.inApp(appName(pkg))
+        // Opening an app counts, even if nothing is tapped inside it. System popups have no name here.
+        appName(pkg)?.let { recorder.inApp(it) }
+        if (opened) return
         if (typing) {
             recorder.typed()
-        } else if (node != null) {
+        } else {
             // Text inside an input field is something the user typed: do not record it.
-            val text = if (node.isEditable) null else label(node)
-            recorder.tap(text, node.contentDescription?.toString(), node.viewIdResourceName, long)
+            val input = node?.isEditable == true || event.className?.contains("EditText") == true
+            // Some apps give no node (or an unnamed one): fall back to what the event itself says.
+            val text = if (input) null else node?.let { label(it) } ?: event.text.firstOrNull()?.toString()
+            val desc = node?.contentDescription ?: event.contentDescription
+            recorder.tap(text, desc?.toString(), node?.viewIdResourceName, long)
         }
     }
 
@@ -55,6 +61,7 @@ internal class TapRecorder(private val context: Context) {
 
     private fun appName(pkg: String): String? = runCatching {
         val pm = context.packageManager
+        if (pm.getLaunchIntentForPackage(pkg) == null) return null
         pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
     }.getOrNull()
 }
