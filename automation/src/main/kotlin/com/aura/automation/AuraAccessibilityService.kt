@@ -55,7 +55,7 @@ class AuraAccessibilityService : AccessibilityService() {
     /** Records the user's own taps until STOP REC is pressed. */
     fun startRecording(): Boolean {
         if (taskJob?.isActive == true || recording != null) return false
-        recording = TapRecorder(this)
+        recording = TapRecorder(this).also { it.open() } // before the panel, so the panel stays on top
         AuraRuntime.setMessage("Recording your taps")
         overlay.show()
         overlay.setMode(OverlayMode.RECORDING)
@@ -291,6 +291,7 @@ class AuraAccessibilityService : AccessibilityService() {
     fun stopAutomation() {
         recording?.let {
             recording = null
+            it.close()
             AuraRuntime.setRecorded(it.script())
             AuraRuntime.setMessage("Recording finished: see the Script tab")
             if (::overlay.isInitialized) {
@@ -316,6 +317,14 @@ class AuraAccessibilityService : AccessibilityService() {
             OverlayAction.SKIP -> control.decide(FailureDecision.SKIP)
             OverlayAction.STOP -> stopAutomation()
             OverlayAction.OPEN_APP -> openAura()
+            OverlayAction.REC_BACK -> {
+                recording?.navigation("back")
+                performGlobalAction(GLOBAL_ACTION_BACK)
+            }
+            OverlayAction.REC_HOME -> {
+                recording?.navigation("home")
+                performGlobalAction(GLOBAL_ACTION_HOME)
+            }
         }
     }
 

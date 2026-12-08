@@ -1,4 +1,6 @@
-# Project State (version 0.7.1)
+# Project State (version 0.8.0)
+
+0.8.0 touch-layer recorder: written, NOT yet verified. Limits: scrolls move after the finger lifts; system back gestures are not seen (use the panel).
 
 0.7.0 recording failed on device. 0.7.1 fix written, NOT yet verified.
 

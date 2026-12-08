@@ -29,6 +29,11 @@ class Recorder {
         lines += if (selector != null) "$verb $selector" else "# a tap AURA could not name"
     }
 
+    /** A ready script line such as "swipe up" or "back". */
+    fun step(line: String) {
+        lines += line
+    }
+
     fun typed() {
         if (lines.lastOrNull() != TYPED) lines += TYPED
     }

@@ -1,4 +1,7 @@
 # Changelog
+## 0.8.0
+- Recorder rebuilt with a touch layer: in-app taps, long presses, swipes; BACK and HOME on the panel. Not yet tested
+
 ## 0.7.1
 - Recording: opening an app is recorded; better names for taps; no launch lines for system popups. Not yet tested
 

@@ -11,7 +11,7 @@ import android.widget.LinearLayout
 
 internal enum class OverlayMode { RUNNING, PAUSED, DECISION, ASK, RECORDING }
 
-internal enum class OverlayAction { PAUSE, RESUME, SKIP_NEXT, RETRY, SKIP, STOP, OPEN_APP }
+internal enum class OverlayAction { PAUSE, RESUME, SKIP_NEXT, RETRY, SKIP, STOP, OPEN_APP, REC_BACK, REC_HOME }
 
 private data class OverlayButton(val label: String, val action: OverlayAction, val color: Int)
 
@@ -70,7 +70,11 @@ internal class StopOverlay(
                 OverlayButton("SKIP", OverlayAction.SKIP, neutral),
                 stop,
             )
-            OverlayMode.RECORDING -> listOf(OverlayButton("STOP REC", OverlayAction.STOP, Color.RED))
+            OverlayMode.RECORDING -> listOf(
+                OverlayButton("BACK", OverlayAction.REC_BACK, neutral),
+                OverlayButton("HOME", OverlayAction.REC_HOME, neutral),
+                OverlayButton("STOP REC", OverlayAction.STOP, Color.RED),
+            )
             OverlayMode.ASK -> listOf(
                 OverlayButton("ANSWER IN AURA", OverlayAction.OPEN_APP, 0xFF1565C0.toInt()),
                 stop,
