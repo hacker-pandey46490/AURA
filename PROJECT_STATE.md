@@ -1,4 +1,6 @@
-# Project State (version 0.6.2)
+# Project State (version 0.7.0)
+
+0.7.0 tap recording (Script tab): written, NOT yet verified. Typed text is never recorded. Adaptive replay is still pending.
 
 Latest: agent WLAN goal reported working (0.6.1). 0.6.2 return-to-app after dialogs is written, NOT yet verified. Limit: the after-approval check compares the app, not the exact page.
 

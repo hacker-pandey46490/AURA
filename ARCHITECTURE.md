@@ -20,6 +20,9 @@ The model never gets direct control of the phone: it can only produce a plan, an
 Phase 4 limitation: the planner cannot see the screen, so it plans from the request alone and relies on verification and retries.
 Observing the screen between steps and re-planning (AI decision nodes) is Phase 5.
 
+## Recording
+`TapRecorder` (automation) filters accessibility events and feeds `Recorder` (core), which writes script lines.
+
 ## Providers
 Adding a provider = implementing `ModelProvider` (one suspend function). Nothing else in the app depends on a specific vendor.
 

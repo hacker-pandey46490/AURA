@@ -58,7 +58,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.content.Intent
 import com.aura.automation.AgentPrompt
+import com.aura.automation.AuraAccessibilityService
 import com.aura.automation.AuraRuntime
 import com.aura.core.brain.ChatMessage
 import com.aura.core.brain.ChatRole
@@ -659,6 +661,14 @@ private fun ColumnScope.ScriptTab(
     var saved by remember { mutableStateOf(scriptStore.list()) }
     var showLibrary by remember { mutableStateOf(false) }
     var saveName by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val recorded by AuraRuntime.recorded.collectAsState()
+    LaunchedEffect(recorded) {
+        if (recorded.isNotEmpty()) {
+            script = recorded
+            AuraRuntime.takeRecorded()
+        }
+    }
     val running = status == AgentStatus.RUNNING
 
     OutlinedTextField(
@@ -699,6 +709,13 @@ private fun ColumnScope.ScriptTab(
             TextButton(onClick = { saveName = "" }) { Text("Save") }
             TextButton(onClick = { showLibrary = true }) { Text("My scripts (${saved.size})") }
         }
+    }
+    if (!running) {
+        OutlinedButton(onClick = {
+            if (AuraAccessibilityService.instance?.startRecording() == true) {
+                context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
+            }
+        }) { Text("Record my taps") }
     }
     errors.forEach { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
     saveName?.let { initial ->

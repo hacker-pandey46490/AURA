@@ -46,7 +46,21 @@ class AuraAccessibilityService : AccessibilityService() {
         AuraRuntime.setServiceConnected(true)
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event != null) recording?.onEvent(event)
+    }
+
+    private var recording: TapRecorder? = null
+
+    /** Records the user's own taps until STOP REC is pressed. */
+    fun startRecording(): Boolean {
+        if (taskJob?.isActive == true || recording != null) return false
+        recording = TapRecorder(this)
+        AuraRuntime.setMessage("Recording your taps")
+        overlay.show()
+        overlay.setMode(OverlayMode.RECORDING)
+        return true
+    }
 
     override fun onInterrupt() {
         stopAutomation()
@@ -76,7 +90,7 @@ class AuraAccessibilityService : AccessibilityService() {
 
     /** Phase 1 demo: dump the tree, scroll once, dump again and verify the screen changed. */
     fun startDemo() {
-        if (taskJob?.isActive == true) return
+        if (taskJob?.isActive == true || recording != null) return
         taskJob = scope.launch {
             AuraRuntime.begin("Settings demo")
             AuraRuntime.initProgress(emptyList())
@@ -108,7 +122,7 @@ class AuraAccessibilityService : AccessibilityService() {
 
     /** Phase 2 flat runner, kept for compatibility. The UI now uses [startGraph]. */
     fun startTask(steps: List<TaskStep>) {
-        if (steps.isEmpty() || taskJob?.isActive == true) return
+        if (steps.isEmpty() || taskJob?.isActive == true || recording != null) return
         taskJob = scope.launch {
             AuraRuntime.begin("task (${steps.size} steps)")
             AuraRuntime.initProgress(steps)
@@ -136,7 +150,7 @@ class AuraAccessibilityService : AccessibilityService() {
      * With [holdOnFailure] a failed step pauses the run and asks Retry / Skip / Stop.
      */
     fun startGraph(graph: TaskGraph, holdOnFailure: Boolean) {
-        if (graph.roots.isEmpty() || taskJob?.isActive == true) return
+        if (graph.roots.isEmpty() || taskJob?.isActive == true || recording != null) return
         taskJob = scope.launch {
             AuraRuntime.begin(graph.title)
             AuraRuntime.initGraph(graph)
@@ -181,7 +195,7 @@ class AuraAccessibilityService : AccessibilityService() {
      * The caller (UI) must have the user's consent to send screen text to the AI before calling this.
      */
     fun startAgent(goal: String, provider: ModelProvider, appNames: List<String>) {
-        if (goal.isBlank() || taskJob?.isActive == true) return
+        if (goal.isBlank() || taskJob?.isActive == true || recording != null) return
         AuraRuntime.clearGraph()
         taskJob = scope.launch {
             AuraRuntime.begin("agent")
@@ -275,6 +289,17 @@ class AuraAccessibilityService : AccessibilityService() {
     }
 
     fun stopAutomation() {
+        recording?.let {
+            recording = null
+            AuraRuntime.setRecorded(it.script())
+            AuraRuntime.setMessage("Recording finished: see the Script tab")
+            if (::overlay.isInitialized) {
+                overlay.hide()
+                overlay.setMode(OverlayMode.RUNNING)
+            }
+            openAura()
+            return
+        }
         taskJob?.cancel()
         taskJob = null
         if (::overlay.isInitialized) overlay.hide()

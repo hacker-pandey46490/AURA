@@ -31,6 +31,13 @@ object AuraRuntime {
     private val _agentLog = MutableStateFlow<List<String>>(emptyList())
     private val _agentScript = MutableStateFlow("")
     private val _agentPrompt = MutableStateFlow<AgentPrompt?>(null)
+    private val _recorded = MutableStateFlow("")
+
+    /** Script from the last recording, until the Script tab takes it. */
+    val recorded: StateFlow<String> = _recorded
+    internal fun setRecorded(script: String) { _recorded.value = script }
+    fun takeRecorded() { _recorded.value = "" }
+
     private var agentAnswer: CompletableDeferred<String?>? = null
 
     val serviceConnected: StateFlow<Boolean> = _serviceConnected

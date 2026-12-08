@@ -1,4 +1,7 @@
 # Changelog
+## 0.7.0
+- Script tab: Record my taps -> script (no typed text, keyboard, password fields or PIN digits). Not yet tested on device
+
 ## 0.6.2
 - Agent dialogs: after Allow/Send, return to the app the agent was using; an approved step is not run if another app is in front (not yet tested on device)
 
