@@ -30,3 +30,9 @@ Adding a provider = implementing `ModelProvider` (one suspend function). Nothing
 ## Security
 HTTPS only (plain HTTP allowed for localhost). API key stored with EncryptedSharedPreferences. Keys are never logged or placed in error messages.
 Typed text is never logged. Sensitive steps need approval.
+
+## Agent mode (Phase 5a)
+`AgentLoop` (core/brain) runs observe -> decide -> act. Each turn it captures the screen through `ScreenObserver`, renders it with `ScreenView` (compact text, input-field text never included), asks the `ModelProvider` for ONE reply (`ACT:` / `DONE:` / `ASK:` / `FAIL:`), parses it with `AgentReplyParser` (steps use the same `TaskScriptParser` syntax) and runs the step with `TaskRunner`.
+Requests are stateless (goal + last 15 progress lines + current screen), so the data sent stays small and old screens are never re-sent.
+Guards: `SensitivityGuard` -> approval through `AgentHooks.approve`; questions through `AgentHooks.askUser`; max 25 steps; repeated step on an unchanged screen is blocked.
+`AuraAccessibilityService.startAgent` wires the hooks to `AuraRuntime` (`AgentPrompt`, `agentLog`, `agentScript`) and the overlay ("ANSWER IN AURA"). The UI shows approval/question dialogs. Successful steps (`AgentLoop.successfulSteps`) can be saved as a script in `ScriptStore` (encrypted) and replayed without any AI.

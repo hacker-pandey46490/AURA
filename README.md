@@ -3,7 +3,7 @@
 A modular, AI-powered Android automation agent built with Kotlin, Jetpack Compose and AccessibilityService.
 Developed entirely from a phone with Termux, Git, GitHub and GitHub Actions.
 
-**Status:** Phase 4 (AI planner done; Agent mode in 0.5.0). See PROJECT_STATE.md.
+**Status:** version 0.6.1: AI planner, Agent mode (written, awaiting device test), script library. See PROJECT_STATE.md. To continue in a new AI chat, give it the repo zip and tell it to read AURA-HANDOFF.md.
 
 ## Build
 Push to GitHub. The "Build debug APK" workflow runs tests and uploads `aura-debug-apk`.
@@ -24,10 +24,10 @@ Push to GitHub. The "Build debug APK" workflow runs tests and uploads `aura-debu
 5. No API access? Use **Chat app backup**: it shares your request and the planner prompt to ChatGPT, Claude or Gemini; paste the script it returns, tap **Check plan**, review, then **Run**.
 
 Privacy: only your request (and your installed app names, if you switch that on) is sent to the AI service.
-Screen contents are not sent in this phase. The API key is stored encrypted with the Android Keystore.
+In plan mode screen contents are not sent; in Agent mode (opt-in) the readable screen text is sent after every step (passwords and text typed into input fields never). The API key is stored encrypted with the Android Keystore.
 
 ## Script tab (advanced)
-Same language the AI writes. One node per line, `#` starts a comment.
+Save and reload scripts with **Save** and **My scripts**. Same language the AI writes. One node per line, `#` starts a comment.
 
 | Line | Meaning |
 |---|---|

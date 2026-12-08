@@ -1,4 +1,7 @@
 # Changelog
+## docs (after 0.6.1)
+- AURA-HANDOFF.md rewritten for a new chat to continue from the repo zip; PROJECT_STATE and ROADMAP updated; rule: update the handoff every phase
+
 ## 0.6.1
 - Fix build error: Script tab save/library dialogs were inserted in the wrong function (0.6.0 did not compile)
 

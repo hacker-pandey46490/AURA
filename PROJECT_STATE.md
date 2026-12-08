@@ -1,46 +1,34 @@
-# Project State
+# Project State (version 0.6.1)
 
-## Completed phases
-- Phase 1 - Foundation (verified on device)
-- Phase 2 - Action engine and manual task runner (verified on device)
-- Phase 3 - Task graph and live task tree (verified on device)
-- Phase 4 - AI planner (verified on device with 0.4.4)
+## Completed and verified on device
+- Phase 1 Foundation; Phase 2 Action engine + task runner; Phase 3 Task graph + live tree + pause/skip/retry
+- Phase 4 AI planner (verified with 0.4.4): Test connection, Make a plan -> Run, vague request asks a question
+- Permanent debug signing (0.4.5): updates install over older builds (reported OK)
+- Script library (0.6.0/0.6.1): Save, My scripts, Load (reported OK)
 
-## Current phase
-Phase 5a - Agent mode (observe -> decide -> act), built as 0.5.0. First on-device test: Settings opened but the Wi-Fi click failed (possibly the phone says WLAN); daily free quota ran out, so not verified. Source is now 0.6.0.
-0.4.5 (permanent debug signing) built; in-place update still to be confirmed by installing 0.5.0 over it.
+## Written, NOT yet verified
+- Phase 5a Agent mode (0.5.0): switch + consent, Start agent, live log, approve/question dialogs, overlay "ANSWER IN AURA", repeat blocking, 25-step limit. First test: Settings opened but Wi-Fi was not clicked (phone may say WLAN); free quota ran out before diagnosis.
+- "Save as script" after a finished agent run (0.6.0)
+- Chat-app backup (0.4.4) was not specifically confirmed
 
-## Verified on device in 0.4.4
-- 0.4.1: auto-retry (2s, 4s) for HTTP 503/429 in both providers
-- 0.4.2: thinking timer + Cancel button
-- 0.4.3: AI timeout 90s
-- 0.4.4: estimated response time + progress bar; Chat app backup (ChatBackup.kt, ChatBackupDialog, PlannerPrompt.manualPrompt)
-- PlannerSession (ask / plan / auto-fix loop) with unit tests using a fake provider
-- `enter` action
+## Pending
+- Phase 6b: recording the user's taps, adaptive replay
+- Phase 5b: plan + agent hybrid, AI decision nodes
+- Phase 7 memory (Room), Phase 8 studios, Phase 9 plugin SDK (voice, extra providers)
 
-## Phase 6a (0.6.0, unverified)
-- Script library (ScriptStore) in the Script tab: Save, My scripts (Load / Delete)
-- "Save as script" after a finished agent run
-- Recording by watching the user's own taps is NOT built yet (planned 0.6.1)
-
-## Phase 5a checklist (unverified)
-- Agent switch + consent dialog in the Ask tab; Start agent; live log
-- Approve / Question dialogs; overlay "ANSWER IN AURA" (bringing AURA forward from the background is untested)
-- Risky-step approval, repeat blocking, 25-step limit
-
-## Pending features
-- Phase 5b: plan + agent hybrid, AI decision nodes inside scripts
-- Recording/replay (6), memory (7), studios (8), plugin SDK incl. voice (9)
-
-## Known limitations
-- Planner cannot see the screen; plans are guesses verified at run time.
-- Enter key needs Android 11+.
-- Free-tier models can return 503 (busy) or 429 (quota used up); switch model or key.
-- Each CI debug build uses a different signing key, so Android needs an uninstall first (this erases settings and the accessibility permission).
+## Known limitations / bugs
+- Agent mode uses one AI request per step; free quotas run out quickly. Saved scripts replay without AI.
+- Planner (plan mode) cannot see the screen.
+- Bringing AURA to the front from the background may be blocked by Android (overlay button is the fallback).
+- Enter key needs Android 11+. Free-tier models can return 503/429.
+- The vivo installer gives a generic "Check the APK" error for any install problem.
 
 ## Build status
-0.4.5 built. 0.5.0 built and installed. 0.6.0 failed to compile (misplaced code); 0.6.1 fixes it, not built yet.
+0.6.1 built by CI and installed. 0.6.0 had a compile error (fixed in 0.6.1).
 
-## Next development steps
-1. Build 0.5.0, install over 0.4.5 (should keep settings), test Agent mode.
-2. Phase 5b, then Phase 6 recording/replay.
+## File structure
+See AURA-HANDOFF.md section 6.
+
+## Next steps
+1. Retest Agent mode when quota is back and diagnose the Wi-Fi/WLAN click; verify the dialogs, overlay button and Save as script.
+2. Phase 6b recording + adaptive replay.
