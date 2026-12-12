@@ -7,6 +7,7 @@ import android.content.Intent
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
@@ -26,6 +27,7 @@ internal class TapRecorder(private val service: AccessibilityService) {
     private val home = service.packageManager
         .resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
     private var layer: View? = null
+    private var homeTapAt = 0L // when the user last tapped on the home screen
     private val params = WindowManager.LayoutParams(
         WindowManager.LayoutParams.MATCH_PARENT,
         WindowManager.LayoutParams.MATCH_PARENT,
@@ -81,7 +83,12 @@ internal class TapRecorder(private val service: AccessibilityService) {
         }
         val root = window.root ?: return
         val pkg = root.packageName?.toString() ?: return
-        if (pkg == home) recorder.inApp(null) else appName(pkg)?.let { recorder.inApp(it) }
+        if (pkg == home) {
+            // Scrolling the home screen is not part of a script; a tap there may be an app opening.
+            recorder.inApp(null)
+            if (!swipe) homeTapAt = SystemClock.uptimeMillis()
+            return
+        }
         if (swipe) {
             val direction = if (abs(dx) > abs(dy)) {
                 if (dx > 0) "right" else "left"
@@ -91,24 +98,30 @@ internal class TapRecorder(private val service: AccessibilityService) {
             recorder.step("swipe $direction")
             return
         }
-        if (pkg == home) return // the app that opens is recorded as "launch"
-        var node = at(root, x, y) ?: return
-        if (node.isPassword) return
-        while (label(node) == null && node.contentDescription == null && !node.isClickable) {
-            node = node.parent ?: break
+        // Every visible element under the finger, smallest first.
+        val found = mutableListOf<AccessibilityNodeInfo>()
+        collect(root, x, y, found)
+        if (found.any { it.isPassword }) return
+        found.sortBy { val r = Rect(); it.getBoundsInScreen(r); r.width().toLong() * r.height() }
+        val named = found.firstOrNull { !it.isEditable && (!it.text.isNullOrBlank() || !it.contentDescription.isNullOrBlank()) }
+        val text = named?.text?.toString()?.takeIf { it.isNotBlank() }
+            ?: found.firstNotNullOfOrNull { label(it) }
+        val desc = named?.contentDescription?.toString()
+        val id = found.firstNotNullOfOrNull { it.viewIdResourceName }
+        if (text == null && desc == null && id == null) {
+            val m = service.resources.displayMetrics
+            recorder.step("# a tap AURA could not name (${x * 100 / m.widthPixels}% across, ${y * 100 / m.heightPixels}% down)")
+        } else {
+            recorder.tap(text, desc, id, long)
         }
-        recorder.tap(label(node), node.contentDescription?.toString(), node.viewIdResourceName, long)
     }
 
-    /** Deepest visible element under the point. */
-    private fun at(node: AccessibilityNodeInfo, x: Int, y: Int): AccessibilityNodeInfo? {
-        for (i in node.childCount - 1 downTo 0) {
-            val child = node.getChild(i) ?: continue
-            at(child, x, y)?.let { return it }
-        }
+    private fun collect(node: AccessibilityNodeInfo, x: Int, y: Int, out: MutableList<AccessibilityNodeInfo>) {
         val r = Rect()
         node.getBoundsInScreen(r)
-        return if (node.isVisibleToUser && r.contains(x, y)) node else null
+        if (!r.contains(x, y)) return
+        if (node.isVisibleToUser) out += node
+        for (i in 0 until node.childCount) node.getChild(i)?.let { collect(it, x, y, out) }
     }
 
     /** Lets the touch through to the app, then catches touches again. */
@@ -138,7 +151,14 @@ internal class TapRecorder(private val service: AccessibilityService) {
     fun onEvent(event: AccessibilityEvent) {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
-        if (pkg != home && pkg != service.packageName) appName(pkg)?.let { recorder.inApp(it) }
+        // Only an app opened by a tap on the home screen counts; other windows (feeds, widgets) do not.
+        if (SystemClock.uptimeMillis() - homeTapAt > 3000) return
+        if (pkg != home && pkg != service.packageName) {
+            appName(pkg)?.let {
+                recorder.inApp(it)
+                homeTapAt = 0L
+            }
+        }
     }
 
     /** A Back or Home press made with the recording panel. */

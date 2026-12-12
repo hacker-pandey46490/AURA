@@ -1,4 +1,6 @@
-# Project State (version 0.9.0)
+# Project State (version 0.9.1)
+
+0.9.1 recorder fix (no false launch, better tap names): written, NOT yet verified.
 
 0.9.0 safety rules (AI settings box) in agent mode: written, NOT yet verified. Not yet applied to scripts.
 

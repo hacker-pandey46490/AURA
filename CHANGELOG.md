@@ -1,4 +1,7 @@
 # Changelog
+## 0.9.1
+- Recorder: launch only when an app opens after a home screen tap, home screen swipes skipped, tap naming tries every element under the finger. Not yet tested
+
 ## 0.9.0
 - Safety rules (allow/ask/deny per step kind, app and text) and a money-app check in agent mode. Not yet tested
 
