@@ -133,6 +133,17 @@ class AgentLoopTest {
     }
 
     @Test
+    fun denyRuleBlocksTheStep() = runBlocking<Unit> {
+        val exec = FakeExecutor()
+        val provider = Scripted(listOf("ACT: click text:Pay", "FAIL: x"))
+        val rules = com.aura.core.model.SafetyRules.parse("deny click matching Pay")
+        AgentLoop(provider, FakeObserver(listOf(idle)), TaskRunner(FakeObserver(listOf(idle)), exec) {}, emptyList(), 25, rules)
+            .run("pay", FakeHooks(allow = true))
+        assertTrue(exec.actions.isEmpty())
+        assertTrue(provider.prompts[1].contains("forbids"))
+    }
+
+    @Test
     fun failedActionIsReportedBackToTheModel() = runBlocking<Unit> {
         val provider = Scripted(listOf("ACT: click text:Nope", "FAIL: not found"))
         val outcome = loop(provider, FakeExecutor(ok = false), FakeObserver(listOf(idle))).run("x", FakeHooks())

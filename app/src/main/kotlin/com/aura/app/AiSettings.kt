@@ -14,6 +14,7 @@ data class AiSettings(
     val model: String = "claude-sonnet-5-5",
     val apiKey: String = "",
     val shareAppNames: Boolean = false,
+    val rules: String = "",
 ) {
     private val isLocalServer: Boolean
         get() = baseUrl.contains("localhost") || baseUrl.contains("127.0.0.1")
@@ -49,6 +50,7 @@ class AiSettingsStore(context: Context) {
             model = prefs.getString("model", null) ?: defaults.model,
             apiKey = prefs.getString("apiKey", null) ?: "",
             shareAppNames = prefs.getBoolean("shareAppNames", false),
+            rules = prefs.getString("rules", null) ?: "",
         )
     } catch (e: Exception) {
         AiSettings()
@@ -94,6 +96,7 @@ class AiSettingsStore(context: Context) {
                 .putString("model", settings.model.trim())
                 .putString("apiKey", settings.apiKey.trim())
                 .putBoolean("shareAppNames", settings.shareAppNames)
+                .putString("rules", settings.rules)
                 .apply()
         } catch (e: Exception) {
             // Storage failure: settings stay unsaved rather than crashing the app.

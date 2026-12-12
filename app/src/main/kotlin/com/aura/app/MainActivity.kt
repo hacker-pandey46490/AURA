@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import com.aura.core.model.SafetyRules
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.aura.automation.AuraAccessibilityService
@@ -69,7 +70,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         val names = if (settings.shareAppNames) launchableAppNames() else emptyList()
-        service.startAgent(goal, createProvider(settings), names)
+        service.startAgent(goal, createProvider(settings), names, SafetyRules.parse(settings.rules))
         // Leave AURA so the agent can see and use the other apps.
         startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }

@@ -1,6 +1,6 @@
 # AURA HANDOFF - read this fully before replying
 
-Last updated: version 0.8.0 (versionCode 16). Every phase delivery MUST update this file (see section 11).
+Last updated: version 0.9.0 (versionCode 17). Every phase delivery MUST update this file (see section 11).
 
 ## How to use this file
 Start a NEW chat and attach the current source zip of this repo (it contains this file at the top level, so nothing else is required). The original "PROJECT AURA" specification is optional: its rules are summarised in section 2. Then paste this first message:
@@ -60,7 +60,7 @@ Then I tap the APK in the Files app (Download) and choose Update. Do NOT use ter
 Permanent debug signing (0.4.5): CI signs debug builds with one keystore stored as GitHub secret `AURA_DEBUG_KEYSTORE_BASE64` (store password `android`, alias `androiddebugkey`, key password `android`). So new builds install OVER the old one and keep API key, settings and the accessibility permission. A backup of the keystore is in `Saved shares/aura-debug.keystore.bak`. Never commit it. If the secret is lost, create a new keystore (`keytool -genkeypair ...`), set the secret again, and uninstall once.
 First-run on a fresh install: App info -> menu -> "Allow restricted settings", then enable "AURA Agent" in Accessibility, then re-enter AI settings.
 
-## 4. Current status (version 0.8.0)
+## 4. Current status (version 0.9.0)
 | Phase | What | Status |
 |---|---|---|
 | 1 | Skeleton, CI, accessibility service, UI-tree dump, STOP overlay | verified on my phone |
@@ -73,7 +73,7 @@ First-run on a fresh install: App info -> menu -> "Allow restricted settings", t
 
 Update: on 0.6.1 I reported the agent test "Open Settings and open WLAN" worked. 0.6.2 (written, not yet tested) fixes: after Allow/Send, AURA stayed in front; now it returns to the previous app, and an approved step is not run if another app is in front.
 
-0.7.0 recording failed my test (opening an app recorded nothing; a retry gave a wrong, short script). 0.7.1 still missed scrolls, navigation and in-app buttons. 0.8.0 records through a touch layer with BACK/HOME panel buttons: written, not yet tested. I suggested github.com/Fox-Islam/android-agent as a resource: not read yet, check its licence before reusing code. I asked to move on while AI quota is out; 0.6.2 dialog tests are still pending. I reported Save and Load work.
+0.7.0 recording failed my test (opening an app recorded nothing; a retry gave a wrong, short script). 0.7.1 still missed scrolls, navigation and in-app buttons. The user confirmed android-agent is their own project and allowed reuse. 0.9.0 adds SafetyRules (deny/ask/allow lines + money-app check) to the agent loop only, not yet to scripts; written, not tested. 0.8.0 records through a touch layer with BACK/HOME panel buttons: written, not yet tested. I suggested github.com/Fox-Islam/android-agent as a resource: not read yet, check its licence before reusing code. I asked to move on while AI quota is out; 0.6.2 dialog tests are still pending. I reported Save and Load work.
 
 Not yet verified on device: the whole agent loop end to end, the agent's question/approve dialogs, the overlay button "ANSWER IN AURA" (Android may refuse to open AURA from the background; the overlay button is the backup), saving an agent run as a script, repeat blocking, the 25-step limit.
 

@@ -1,4 +1,6 @@
-# Project State (version 0.8.0)
+# Project State (version 0.9.0)
+
+0.9.0 safety rules (AI settings box) in agent mode: written, NOT yet verified. Not yet applied to scripts.
 
 0.8.0 touch-layer recorder: written, NOT yet verified. Limits: scrolls move after the finger lifts; system back gestures are not seen (use the panel).
 

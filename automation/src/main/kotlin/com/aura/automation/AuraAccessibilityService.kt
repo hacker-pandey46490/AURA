@@ -13,6 +13,7 @@ import com.aura.core.graph.GraphOutcome
 import com.aura.core.graph.TaskGraph
 import com.aura.core.graph.flattened
 import com.aura.core.model.Action
+import com.aura.core.model.SafetyRules
 import com.aura.core.model.ScreenSnapshot
 import com.aura.core.model.TaskOutcome
 import com.aura.core.model.TaskStep
@@ -194,7 +195,7 @@ class AuraAccessibilityService : AccessibilityService() {
      * Agent mode: the AI looks at the screen after every step and decides what to do next.
      * The caller (UI) must have the user's consent to send screen text to the AI before calling this.
      */
-    fun startAgent(goal: String, provider: ModelProvider, appNames: List<String>) {
+    fun startAgent(goal: String, provider: ModelProvider, appNames: List<String>, rules: SafetyRules = SafetyRules.EMPTY) {
         if (goal.isBlank() || taskJob?.isActive == true || recording != null) return
         AuraRuntime.clearGraph()
         taskJob = scope.launch {
@@ -234,7 +235,7 @@ class AuraAccessibilityService : AccessibilityService() {
             }
             try {
                 val runner = factory.createTaskRunner(pause = { delay(it) })
-                val loop = AgentLoop(provider, observer, runner, appNames)
+                val loop = AgentLoop(provider, observer, runner, appNames, rules = rules)
                 when (val outcome = loop.run(goal, hooks)) {
                     is AgentOutcome.Done -> {
                         AuraRuntime.setAgentScript(loop.successfulSteps.joinToString("\n"))

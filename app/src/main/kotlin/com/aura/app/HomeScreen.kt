@@ -610,6 +610,13 @@ private fun AiSettingsDialog(store: AiSettingsStore, onClose: () -> Unit) {
                     Switch(checked = draft.shareAppNames, onCheckedChange = { draft = draft.copy(shareAppNames = it) })
                     Text("Share my installed app names with the AI", fontSize = 13.sp)
                 }
+                OutlinedTextField(
+                    value = draft.rules,
+                    onValueChange = { draft = draft.copy(rules = it) },
+                    label = { Text("Safety rules for the agent (one per line)") },
+                    placeholder = { Text("deny * in com.*bank*\nask type matching (?i)password") },
+                    minLines = 2,
+                )
                 Text(
                     "Your request (and app names, if shared) is sent to this AI service. Screen contents are not sent.",
                     fontSize = 12.sp,

@@ -1,6 +1,7 @@
 package com.aura.core.brain
 
 import com.aura.core.api.ScreenObserver
+import com.aura.core.model.SafetyRules
 import com.aura.core.model.SensitivityGuard
 import com.aura.core.model.TaskRunner
 import com.aura.core.model.describe
@@ -42,6 +43,7 @@ class AgentLoop(
     private val runner: TaskRunner,
     private val appNames: List<String> = emptyList(),
     private val maxSteps: Int = 25,
+    private val rules: SafetyRules = SafetyRules.EMPTY,
 ) {
     private val executed = mutableListOf<String>()
 
@@ -120,7 +122,17 @@ class AgentLoop(
                         continue
                     }
 
-                    val reason = SensitivityGuard.reason(decision.step)
+                    val rule = rules.decide(decision.line.substringBefore(' '), label, snapshot?.packageName)
+                    if (rule?.verdict == SafetyRules.Verdict.DENY) {
+                        hooks.onEvent(AgentEvent(AgentEvent.Kind.INFO, "Blocked by your rule: ${rule.source}"))
+                        feedback = "A rule of the user forbids this step (\"${rule.source}\"). Do not retry it; find another way or FAIL."
+                        continue
+                    }
+                    val reason = when (rule?.verdict) {
+                        SafetyRules.Verdict.ALLOW -> null
+                        SafetyRules.Verdict.ASK -> "your rule asks about this: ${rule.source}"
+                        else -> SensitivityGuard.reason(decision.step) ?: SafetyRules.sensitiveApp(snapshot?.packageName)
+                    }
                     if (reason != null && !hooks.approve(label, reason)) {
                         return AgentOutcome.Stopped("You did not allow: $label")
                     }

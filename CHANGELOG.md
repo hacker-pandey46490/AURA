@@ -1,4 +1,7 @@
 # Changelog
+## 0.9.0
+- Safety rules (allow/ask/deny per step kind, app and text) and a money-app check in agent mode. Not yet tested
+
 ## 0.8.0
 - Recorder rebuilt with a touch layer: in-app taps, long presses, swipes; BACK and HOME on the panel. Not yet tested
 
